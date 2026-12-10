@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import Lenis from "lenis";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useRecent, useShop } from "@/store/shop";
+
+declare global {
+  interface Window {
+    __lenis?: Lenis;
+  }
+}
+
+export function Providers({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    void useShop.persist.rehydrate();
+    void useRecent.persist.rehydrate();
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    const lenis = new Lenis({ duration: 1.1, smoothWheel: true, wheelMultiplier: 0.95 });
+    window.__lenis = lenis;
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      window.__lenis = undefined;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo(0, 0);
+    const t = setTimeout(() => ScrollTrigger.refresh(), 400);
+    return () => clearTimeout(t);
+  }, [pathname]);
+
+  return <>{children}</>;
+}
