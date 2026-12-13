@@ -5,9 +5,10 @@ import { AnimatePresence } from "framer-motion";
 import { Car, ChevronDown, ChevronUp, MessageCircle, Search, Wrench } from "lucide-react";
 import { SectionTitle } from "@/components/common/SectionTitle";
 import { Button } from "@/components/common/Button";
-import { PRODUCTS } from "@/data/products";
+import { useSiteStore } from "@/store/site";
 import { VEHICLE_CATALOG, getBrandsForCategory, getModelsForBrand } from "@/data/vehicles";
-import { WA_MESSAGES, waLink } from "@/data/business";
+import { WA_MESSAGES } from "@/data/business";
+import { buildWaUrl } from "@/store/site";
 import { ProductCard } from "./ProductCard";
 import type { VehicleCategory } from "@/types";
 
@@ -31,6 +32,8 @@ function Select({ label, value, onChange, options, disabled }: { label: string; 
 }
 
 export function CompatibilityFinder() {
+  const products = useSiteStore((s) => s.products);
+  const phone = useSiteStore((s) => s.business.phone);
   const [cat, setCat] = useState<"" | VehicleCategory>("");
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
@@ -49,19 +52,19 @@ export function CompatibilityFinder() {
 
   const matchingPool = useMemo(
     () =>
-      PRODUCTS.filter(
+      products.filter(
         (p) =>
           (!cat || p.category === cat) &&
           (!brand || p.brand === brand) &&
           (!model || p.model === model),
       ),
-    [cat, brand, model],
+    [products, cat, brand, model],
   );
 
-  const types = uniq((matchingPool.length > 0 ? matchingPool : PRODUCTS).map((p) => p.engineType));
+  const types = uniq((matchingPool.length > 0 ? matchingPool : products).map((p) => p.engineType));
 
   const active = Boolean(cat || brand || model || eType);
-  const results = PRODUCTS.filter(
+  const results = products.filter(
     (p) =>
       (!cat || p.category === cat) &&
       (!brand || p.brand === brand) &&
@@ -201,7 +204,7 @@ export function CompatibilityFinder() {
               </div>
               <div className="flex flex-wrap gap-3 shrink-0">
                 <Button href={quoteHref} size="md"><Wrench size={15} /> Request Quote</Button>
-                <Button href={waLink(waCustom)} variant="whatsapp" size="md"><MessageCircle size={15} /> WhatsApp Enquiry</Button>
+                <Button href={buildWaUrl(phone, waCustom)} variant="whatsapp" size="md"><MessageCircle size={15} /> WhatsApp Enquiry</Button>
               </div>
             </div>
           ) : (

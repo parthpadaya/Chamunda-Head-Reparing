@@ -1,10 +1,13 @@
-import { PRODUCTS } from "@/data/products";
+"use client";
+
+import { useSiteStore } from "@/store/site";
 import { ProductCard } from "@/components/products/ProductCard";
 import { SectionTitle } from "@/components/common/SectionTitle";
 import { Button } from "@/components/common/Button";
 
 export function FeaturedProducts() {
-  const items = PRODUCTS.filter((p) => p.type === "head").slice(0, 4);
+  const products = useSiteStore((s) => s.products);
+  const items = products.filter((p) => p.type === "head").slice(0, 4);
   return (
     <section className="relative py-24" aria-labelledby="featured">
       <div className="mx-auto max-w-7xl px-5 sm:px-8" id="featured">

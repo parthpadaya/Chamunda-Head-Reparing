@@ -33,6 +33,7 @@ export function RepairForm() {
   const [files, setFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [done, setDone] = useState<string | null>(null);
   const [customModel, setCustomModel] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -86,9 +87,12 @@ export function RepairForm() {
 
   const onSubmit = async (v: RepairFormValues) => {
     setSubmitting(true);
+    setSubmitError("");
     try {
       const res = await submitRepairEnquiry(v, files);
       setDone(res.reference);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Failed to submit repair request.");
     } finally {
       setSubmitting(false);
     }
@@ -265,7 +269,8 @@ export function RepairForm() {
               <dl className="divide-y divide-line rounded-lg border border-line bg-ink text-sm">
                 {review.map(([k, val]) => <div key={k} className="flex justify-between gap-6 px-4 py-3"><dt className="text-mute">{k}</dt><dd className="text-right capitalize">{val}</dd></div>)}
               </dl>
-              <p className="rounded-md border border-accent/30 bg-accent/10 p-4 text-sm text-silver">The final repair quotation depends on <strong>physical inspection</strong> of your engine head. This form is a frontend demo ready for backend integration – submitting it generates a demo reference only.</p>
+              <p className="rounded-md border border-accent/30 bg-accent/10 p-4 text-sm text-silver">The final repair quotation depends on <strong>physical inspection</strong> of your engine head. Your request will be logged in our workshop system with a trackable reference number.</p>
+              {submitError && <p role="alert" className="rounded-md border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">{submitError}</p>}
             </>
           )}
         </motion.div>

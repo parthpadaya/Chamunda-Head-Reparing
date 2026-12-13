@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Filter, Search, X } from "lucide-react";
-import { PRODUCTS, searchProducts } from "@/data/products";
+import { searchProducts } from "@/data/products";
+import { useSiteStore } from "@/store/site";
 import { ProductCard } from "./ProductCard";
 import type { Availability, ProductType } from "@/types";
 
@@ -22,8 +23,7 @@ interface Filters {
   maxPrice: number;
 }
 
-const MAX = Math.max(...PRODUCTS.map((p) => p.price ?? 0));
-const EMPTY: Filters = { q: "", category: "", type: "", condition: "", brand: "", model: "", engineModel: "", engineCode: "", partNumber: "", availability: "", maxPrice: MAX };
+const EMPTY: Filters = { q: "", category: "", type: "", condition: "", brand: "", model: "", engineModel: "", engineCode: "", partNumber: "", availability: "", maxPrice: 100000 };
 const PAGE_SIZE = 6;
 const uniq = (a: string[]) => Array.from(new Set(a)).sort();
 
@@ -52,11 +52,17 @@ function Sel({ label, value, onChange, options }: { label: string; value: string
 }
 
 export function ProductCatalogue() {
+  const products = useSiteStore((s) => s.products);
+  const maxPriceCap = useMemo(
+    () => Math.max(50000, ...products.map((p) => p.price ?? 0)),
+    [products],
+  );
   const sp = useSearchParams();
   const spKey = sp.toString();
   const [prevSp, setPrevSp] = useState(spKey);
   const [f, setF] = useState<Filters>(() => ({
     ...EMPTY,
+    maxPrice: maxPriceCap,
     q: sp.get("q") ?? "",
     category: sp.get("category") ?? "",
     type: sp.get("type") ?? "",
@@ -71,6 +77,7 @@ export function ProductCatalogue() {
     setPrevSp(spKey);
     setF({
       ...EMPTY,
+      maxPrice: maxPriceCap,
       q: sp.get("q") ?? "",
       category: sp.get("category") ?? "",
       type: sp.get("type") ?? "",
@@ -90,13 +97,13 @@ export function ProductCatalogue() {
     setPage(1);
   };
 
-  const brands = uniq(PRODUCTS.map((p) => p.brand));
-  const models = uniq(PRODUCTS.filter((p) => !f.brand || p.brand === f.brand).map((p) => p.model));
-  const engineModels = uniq(PRODUCTS.map((p) => p.engineModel));
-  const codes = uniq(PRODUCTS.map((p) => p.engineCode));
+  const brands = uniq(products.map((p) => p.brand));
+  const models = uniq(products.filter((p) => !f.brand || p.brand === f.brand).map((p) => p.model));
+  const engineModels = uniq(products.map((p) => p.engineModel));
+  const codes = uniq(products.map((p) => p.engineCode));
 
   const filtered = useMemo(() => {
-    let list = searchProducts(f.q);
+    let list = searchProducts(f.q, products);
     list = list.filter(
       (p) =>
         (!f.category || p.category === f.category) &&
@@ -115,7 +122,7 @@ export function ProductCatalogue() {
     if (sort === "price-desc") s.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
     if (sort === "name") s.sort((a, b) => a.name.localeCompare(b.name));
     return s;
-  }, [f, sort]);
+  }, [f, sort, products]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const cur = Math.min(page, pages);
@@ -137,9 +144,9 @@ export function ProductCatalogue() {
       <Sel label="Availability" value={f.availability} onChange={(v) => set("availability", v)} options={[["in-stock", "In stock (demo)"], ["enquire", "Enquire"], ["out-of-stock", "Out of stock (demo)"]]} />
       <label className="block">
         <span className="mb-1 flex justify-between text-[11px] uppercase tracking-[0.18em] text-mute"><span>Max Price (demo)</span><span className="text-accent">₹{f.maxPrice.toLocaleString("en-IN")}</span></span>
-        <input type="range" min={1000} max={MAX} step={500} value={f.maxPrice} onChange={(e) => set("maxPrice", Number(e.target.value))} className="w-full accent-[#ff6a00]" />
+        <input type="range" min={1000} max={maxPriceCap} step={500} value={Math.min(f.maxPrice, maxPriceCap)} onChange={(e) => set("maxPrice", Number(e.target.value))} className="w-full accent-[#ff6a00]" />
       </label>
-      <button onClick={() => { setF(EMPTY); setPage(1); }} className="w-full rounded-sm border border-line py-2.5 text-xs font-semibold uppercase tracking-widest text-silver transition hover:border-accent hover:text-accent">Clear all filters</button>
+      <button onClick={() => { setF({ ...EMPTY, maxPrice: maxPriceCap }); setPage(1); }} className="w-full rounded-sm border border-line py-2.5 text-xs font-semibold uppercase tracking-widest text-silver transition hover:border-accent hover:text-accent">Clear all filters</button>
     </div>
   );
 
@@ -151,7 +158,7 @@ export function ProductCatalogue() {
 
       <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-2 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Product categories">
         {chips.map((c, i) => (
-          <button key={c.label} role="tab" aria-selected={i === activeChip} onClick={() => { setF({ ...EMPTY, q: f.q, ...c.set }); setPage(1); }} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition ${i === activeChip ? "border-accent bg-accent text-ink" : "border-line text-silver hover:border-accent"}`}>{c.label}</button>
+          <button key={c.label} role="tab" aria-selected={i === activeChip} onClick={() => { setF({ ...EMPTY, maxPrice: maxPriceCap, q: f.q, ...c.set }); setPage(1); }} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition ${i === activeChip ? "border-accent bg-accent text-ink" : "border-line text-silver hover:border-accent"}`}>{c.label}</button>
         ))}
       </div>
 
@@ -181,7 +188,7 @@ export function ProductCatalogue() {
             <div className="glow-border rounded-lg bg-card p-12 text-center">
               <p className="font-display text-2xl uppercase">No products match</p>
               <p className="mt-2 text-mute">Try clearing some filters, or ask the shop on WhatsApp – we may be able to source it.</p>
-              <button onClick={() => { setF(EMPTY); setPage(1); }} className="mt-5 text-sm font-semibold uppercase tracking-widest text-accent hover:underline">Clear filters</button>
+              <button onClick={() => { setF({ ...EMPTY, maxPrice: maxPriceCap }); setPage(1); }} className="mt-5 text-sm font-semibold uppercase tracking-widest text-accent hover:underline">Clear filters</button>
             </div>
           ) : (
             <motion.div layout className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">

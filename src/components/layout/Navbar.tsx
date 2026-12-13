@@ -5,12 +5,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Heart, MessageCircle, Search, ShoppingCart, X, Menu, ArrowRight } from "lucide-react";
+import { ChevronDown, Heart, MessageCircle, Search, Shield, ShoppingCart, User, UserCheck, X, Menu, ArrowRight } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
 import { Button } from "@/components/common/Button";
-import { NAV, WA_MESSAGES, waLink } from "@/data/business";
-import { PRODUCTS, searchProducts } from "@/data/products";
+import { NAV, WA_MESSAGES } from "@/data/business";
+import { searchProducts } from "@/data/products";
 import { useShop } from "@/store/shop";
+import { useAuth } from "@/store/auth";
+import { buildWaUrl, useSiteStore } from "@/store/site";
 
 export function Navbar() {
   const path = usePathname();
@@ -22,6 +24,9 @@ export function Navbar() {
   const [q, setQ] = useState("");
   const count = useShop((s) => s.cart.reduce((n, l) => n + l.qty, 0));
   const wishCount = useShop((s) => s.wishlist.length);
+  const user = useAuth((s) => s.user);
+  const products = useSiteStore((s) => s.products);
+  const phone = useSiteStore((s) => s.business.phone);
 
   const open = openAtPath === path;
   const searchOpen = searchAtPath === path;
@@ -56,7 +61,7 @@ export function Navbar() {
     };
   }, [open, searchOpen]);
 
-  const results = useMemo(() => (q.trim() ? searchProducts(q, PRODUCTS).slice(0, 6) : []), [q]);
+  const results = useMemo(() => (q.trim() ? searchProducts(q, products).slice(0, 6) : []), [q, products]);
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href.split("?")[0]));
 
   const submitSearch = (e: React.FormEvent) => {
@@ -119,7 +124,15 @@ export function Navbar() {
                 )}
               </AnimatePresence>
             </Link>
-            <a href={waLink(WA_MESSAGES.general)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry" className="hidden rounded-full p-2.5 text-[#25d366] transition hover:bg-white/5 md:block">
+            {user?.role === "admin" && (
+              <Link href="/admin" aria-label="Admin panel" title="Admin Control Panel" className={`relative rounded-full p-2.5 transition hover:bg-white/5 hover:text-accent ${isActive("/admin") ? "text-accent" : "text-silver"}`}>
+                <Shield size={19} />
+              </Link>
+            )}
+            <Link href="/login" aria-label={user ? `Account (${user.name})` : "Customer login"} title={user ? `Signed in as ${user.name}` : "Login / Account"} className={`relative rounded-full p-2.5 transition hover:bg-white/5 hover:text-accent ${isActive("/login") || user ? "text-accent" : "text-silver"}`}>
+              {user ? <UserCheck size={19} /> : <User size={19} />}
+            </Link>
+            <a href={buildWaUrl(phone, WA_MESSAGES.general)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry" className="hidden rounded-full p-2.5 text-[#25d366] transition hover:bg-white/5 md:block">
               <MessageCircle size={19} />
             </a>
             <div className="ml-2 hidden lg:block">
@@ -138,7 +151,7 @@ export function Navbar() {
           <motion.div initial={{ clipPath: "circle(0% at 95% 4%)" }} animate={{ clipPath: "circle(150% at 95% 4%)" }} exit={{ clipPath: "circle(0% at 95% 4%)" }} transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }} className="fixed inset-0 z-40 overflow-y-auto bg-ink pt-24 lg:hidden" data-lenis-prevent>
             <div className="grid-lines absolute inset-0 opacity-50" />
             <nav aria-label="Mobile" className="relative mx-auto flex max-w-xl flex-col px-6 pb-16">
-              {[...NAV.map((n) => ({ label: n.label, href: n.href })), { label: "Wishlist", href: "/wishlist" }, { label: "Repair Tracking", href: "/repair-tracking" }, { label: "Workshop", href: "/workshop" }].map((n, i) => (
+              {[...NAV.map((n) => ({ label: n.label, href: n.href })), ...(user?.role === "admin" ? [{ label: "Admin Panel", href: "/admin" }] : []), { label: user ? "Account" : "Login", href: "/login" }, { label: "Wishlist", href: "/wishlist" }, { label: "Repair Tracking", href: "/repair-tracking" }, { label: "Workshop", href: "/workshop" }].map((n, i) => (
                 <motion.div key={n.label} initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.05 }}>
                   <Link href={n.href} className={`font-display flex items-center justify-between border-b border-line py-4 text-3xl font-bold uppercase ${isActive(n.href) ? "text-accent" : "text-white"}`}>
                     {n.label}
@@ -148,7 +161,7 @@ export function Navbar() {
               ))}
               <div className="mt-8 flex flex-col gap-3">
                 <Button href="/repair-enquiry" size="lg">Get Repair Quote</Button>
-                <Button href={waLink(WA_MESSAGES.general)} variant="whatsapp" size="lg">WhatsApp Enquiry</Button>
+                <Button href={buildWaUrl(phone, WA_MESSAGES.general)} variant="whatsapp" size="lg">WhatsApp Enquiry</Button>
               </div>
             </nav>
           </motion.div>

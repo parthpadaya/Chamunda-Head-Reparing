@@ -7,11 +7,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, Heart, MessageCircle, ShoppingCart } from "lucide-react";
 import type { Product } from "@/types";
 import { availabilityLabel, formatPrice } from "@/data/products";
-import { waLink } from "@/data/business";
 import { useShop } from "@/store/shop";
+import { buildWaUrl, useSiteStore } from "@/store/site";
 
-export function productWaMessage(p: Product) {
-  return waLink(
+export function productWaMessage(p: Product, phone = "9825035374") {
+  return buildWaUrl(
+    phone,
     `Hello Chamunda Head Reparing, I would like to enquire about this product from your website:\n• Product: ${p.name}\n• Vehicle: ${p.brand} ${p.model}\n• Engine: ${p.engineModel} (${p.engineCode}) – ${p.engineType}\n• Condition: ${p.condition}\n• Part No: ${p.partNumber}\nPlease confirm availability, compatibility and price.`,
   );
 }
@@ -56,6 +57,7 @@ export function StockBadge({ a }: { a: Product["availability"] }) {
 }
 
 export function ProductCard({ p, showEngineCode = true }: { p: Product; showEngineCode?: boolean }) {
+  const phone = useSiteStore((s) => s.business.phone);
   return (
     <motion.article layout initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.45 }} className="glow-border group flex flex-col overflow-hidden rounded-lg bg-card transition-transform duration-500 hover:-translate-y-1.5">
       <div className="relative aspect-[4/3] overflow-hidden bg-panel">
@@ -89,7 +91,7 @@ export function ProductCard({ p, showEngineCode = true }: { p: Product; showEngi
         </div>
         <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
           <AddToCartButton id={p.id} disabled={p.availability === "out-of-stock"} />
-          <a href={productWaMessage(p)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp enquiry for ${p.name}`} className="flex h-full w-11 items-center justify-center rounded-sm bg-[#1fa855] text-white transition hover:bg-[#25c564] active:scale-95">
+          <a href={productWaMessage(p, phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp enquiry for ${p.name}`} className="flex h-full w-11 items-center justify-center rounded-sm bg-[#1fa855] text-white transition hover:bg-[#25c564] active:scale-95">
             <MessageCircle size={17} />
           </a>
         </div>

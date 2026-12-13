@@ -6,6 +6,8 @@ import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useRecent, useShop } from "@/store/shop";
+import { useAuth } from "@/store/auth";
+import { useSiteStore } from "@/store/site";
 
 declare global {
   interface Window {
@@ -20,6 +22,10 @@ export function Providers({ children }: { children: ReactNode }) {
     gsap.registerPlugin(ScrollTrigger);
     void useShop.persist.rehydrate();
     void useRecent.persist.rehydrate();
+    void useAuth.persist.rehydrate();
+    void useSiteStore.persist.rehydrate();
+    void useSiteStore.getState().syncFromServer();
+    void useAuth.getState().refreshSession();
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;

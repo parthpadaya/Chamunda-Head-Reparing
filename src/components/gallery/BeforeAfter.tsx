@@ -2,8 +2,12 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import { useSiteStore } from "@/store/site";
 
 export function BeforeAfter({ before, after }: { before: string; after: string }) {
+  const stored = useSiteStore((s) => s.beforeAfter);
+  const beforeImg = stored.before || before;
+  const afterImg = stored.after || after;
   const [pos, setPos] = useState(50);
   const box = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -38,7 +42,7 @@ export function BeforeAfter({ before, after }: { before: string; after: string }
         onLostPointerCapture={stop}
       >
         <Image
-          src={after}
+          src={afterImg}
           alt="After – reconditioned engine head (sample)"
           fill
           priority
@@ -47,7 +51,7 @@ export function BeforeAfter({ before, after }: { before: string; after: string }
         />
         <div className="pointer-events-none absolute inset-0" style={{ clipPath: `inset(0% ${100 - pos}% 0% 0%)` }}>
           <Image
-            src={before}
+            src={beforeImg}
             alt="Before – damaged engine head (sample)"
             fill
             priority

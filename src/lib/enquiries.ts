@@ -1,29 +1,48 @@
-/**
- * BACKEND INTEGRATION POINT
- * -------------------------
- * Replace the body of `submitRepairEnquiry` with a real API call, e.g.
- *   await fetch("/api/enquiries", { method: "POST", body: formData })
- * and `lookupRepair` with a database query. Until then, nothing is sent anywhere.
- */
 import type { RepairFormValues } from "./schemas";
-import { DEMO_TRACKING } from "@/data/gallery";
 import type { TrackingRecord } from "@/types";
+import { useSiteStore } from "@/store/site";
 
 export interface EnquiryResult {
   reference: string;
-  demo: true;
+  demo: false;
 }
 
-export async function submitRepairEnquiry(_values: RepairFormValues, _files: File[]): Promise<EnquiryResult> {
-  void _values;
-  void _files;
-  await new Promise((r) => setTimeout(r, 1200));
-  const reference = `CHR-DEMO-${Math.floor(1000 + Math.random() * 9000)}`;
-  return { reference, demo: true };
+export async function submitRepairEnquiry(
+  values: RepairFormValues,
+  files: File[],
+): Promise<EnquiryResult> {
+  const fileNames = files.map((f) => f.name);
+  const res = await fetch("/api/enquiries", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...values, fileNames }),
+  });
+
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error ?? "Failed to submit enquiry.");
+  }
+
+  const data = (await res.json()) as { reference: string };
+  useSiteStore.getState().addEnquiry(values, fileNames, data.reference);
+  return { reference: data.reference, demo: false };
 }
 
 export async function lookupRepair(reference: string): Promise<TrackingRecord | null> {
-  await new Promise((r) => setTimeout(r, 700));
   const ref = reference.trim().toUpperCase();
-  return DEMO_TRACKING.find((t) => t.reference === ref) ?? null;
+  if (!ref) return null;
+  try {
+    const res = await fetch(`/api/tracking?ref=${encodeURIComponent(ref)}`, {
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { record: TrackingRecord | null };
+      if (data.record) return data.record;
+    }
+  } catch {
+    // Fallback to local store if offline
+  }
+  return (
+    useSiteStore.getState().tracking.find((t) => t.reference.toUpperCase() === ref) ?? null
+  );
 }

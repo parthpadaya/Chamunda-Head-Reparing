@@ -1,13 +1,18 @@
 "use client";
 
 import { useRecent } from "@/store/shop";
-import { getProductById } from "@/data/products";
+import { useSiteStore } from "@/store/site";
 import { ProductCard } from "./ProductCard";
 import { AnimatePresence } from "framer-motion";
 
 export function RecentlyViewed({ excludeId, showEngineCode = true }: { excludeId?: string; showEngineCode?: boolean }) {
   const ids = useRecent((s) => s.ids);
-  const items = ids.filter((i) => i !== excludeId).map(getProductById).filter((p): p is NonNullable<typeof p> => Boolean(p)).slice(0, 4);
+  const products = useSiteStore((s) => s.products);
+  const items = ids
+    .filter((i) => i !== excludeId)
+    .map((id) => products.find((p) => p.id === id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p))
+    .slice(0, 4);
   if (items.length === 0) return null;
   return (
     <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8" aria-labelledby="recent">

@@ -4,13 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Expand, Maximize2, Minimize2, X } from "lucide-react";
-import { GALLERY, GALLERY_CATEGORIES } from "@/data/gallery";
+import { GALLERY_CATEGORIES } from "@/data/gallery";
+import { useSiteStore } from "@/store/site";
 
 export function GalleryGrid() {
+  const gallery = useSiteStore((s) => s.gallery);
   const [cat, setCat] = useState<string>("All");
   const [open, setOpen] = useState<number | null>(null);
   const [full, setFull] = useState(false);
-  const items = cat === "All" ? GALLERY : GALLERY.filter((g) => g.category === cat);
+  const items = cat === "All" ? gallery : gallery.filter((g) => g.category === cat);
 
   const step = useCallback(
     (d: number) => setOpen((i) => (i === null || items.length === 0 ? null : (i + d + items.length) % items.length)),

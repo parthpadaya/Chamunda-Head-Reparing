@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import { PageHero } from "@/components/common/PageHero";
 import { Button } from "@/components/common/Button";
@@ -6,8 +8,7 @@ import { SectionTitle } from "@/components/common/SectionTitle";
 import { ProductCard } from "./ProductCard";
 import { CtaBand } from "@/components/home/CtaBand";
 import { ServiceCard } from "@/components/services/ServiceCard";
-import { PRODUCTS } from "@/data/products";
-import { SERVICES } from "@/data/services";
+import { useSiteStore } from "@/store/site";
 
 interface Props {
   kind: "car" | "diesel";
@@ -20,9 +21,11 @@ interface Props {
 }
 
 export function CategoryPage({ kind, title, text, image, label, blurb, serviceSlugs }: Props) {
-  const products = PRODUCTS.filter((p) => p.category === kind);
+  const allProducts = useSiteStore((s) => s.products);
+  const allServices = useSiteStore((s) => s.services);
+  const products = allProducts.filter((p) => p.category === kind);
   const recon = products.filter((p) => p.condition === "Reconditioned");
-  const services = SERVICES.filter((s) => serviceSlugs.includes(s.slug));
+  const services = allServices.filter((s) => serviceSlugs.includes(s.slug));
   const q = kind === "car" ? "car" : "diesel";
 
   return (

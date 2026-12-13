@@ -9,7 +9,8 @@ import { MapPin, MessageCircle } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { Particles } from "@/components/animations/BackgroundFX";
 import { useReducedMotionPref, useIsDesktop } from "@/hooks/useMotion";
-import { WA_MESSAGES, waLink } from "@/data/business";
+import { WA_MESSAGES } from "@/data/business";
+import { buildWaUrl, useSiteStore } from "@/store/site";
 
 const TechScene = dynamic(() => import("./TechScene"), { ssr: false });
 
@@ -23,6 +24,8 @@ export function Hero({ showScene = true }: { showScene?: boolean }) {
   const root = useRef<HTMLElement>(null);
   const reduced = useReducedMotionPref();
   const desktop = useIsDesktop(768);
+  const hero = useSiteStore((s) => s.hero);
+  const phone = useSiteStore((s) => s.business.phone);
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
   const sx = useSpring(mx, { stiffness: 60, damping: 18 });
@@ -80,27 +83,27 @@ export function Hero({ showScene = true }: { showScene?: boolean }) {
         <div>
           <p className="h-fade mb-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-accent">
             <span className="h-px w-8 bg-accent" />
-            Car &amp; Diesel Engine Head Specialists
+            {hero.eyebrow}
           </p>
           <h1 className="font-display text-[2.5rem] font-bold uppercase leading-[0.98] sm:text-5xl xl:text-[4.25rem]">
-            {[["ENGINEERING", "metal-text"], ["PERFECTION.", "metal-text"], ["RESTORING PERFORMANCE.", "accent-text"]].map(([l, c]) => (
-              <span key={l} className="block overflow-hidden pb-[0.1em]">
+            {[[hero.line1, "metal-text"], [hero.line2, "metal-text"], [hero.line3, "accent-text"]].map(([l, c], idx) => (
+              <span key={idx} className="block overflow-hidden pb-[0.1em]">
                 <span className={`h-line block ${c}`}>{l}</span>
               </span>
             ))}
           </h1>
           <p className="h-fade mt-5 max-w-xl text-base leading-relaxed text-mute sm:text-lg">
-            Professional Car &amp; Diesel Engine Head Repair, Reconditioning and Quality Engine Head Sales at Chamunda Head Reparing.
+            {hero.subtitle}
           </p>
           <div className="h-fade mt-7 flex flex-wrap gap-3">
             <Button href="/services" size="lg">Explore Our Services</Button>
             <Button href="/products" variant="secondary" size="lg">Shop Engine Heads</Button>
-            <Button href={waLink(WA_MESSAGES.general)} variant="whatsapp" size="lg">
+            <Button href={buildWaUrl(phone, WA_MESSAGES.general)} variant="whatsapp" size="lg">
               <MessageCircle size={16} /> Contact on WhatsApp
             </Button>
           </div>
           <p className="h-fade mt-7 flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-silver">
-            <MapPin size={16} className="text-accent" /> Gondal, Rajkot, Gujarat
+            <MapPin size={16} className="text-accent" /> {hero.location}
           </p>
         </div>
 

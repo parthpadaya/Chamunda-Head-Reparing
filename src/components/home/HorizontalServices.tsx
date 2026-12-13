@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { SERVICES } from "@/data/services";
+import { useSiteStore } from "@/store/site";
 import { ServiceCard } from "@/components/services/ServiceCard";
 import { SectionTitle } from "@/components/common/SectionTitle";
 import { Button } from "@/components/common/Button";
@@ -10,6 +10,7 @@ import { Button } from "@/components/common/Button";
 /** Clean horizontal service carousel with arrow controls and native swipe. */
 export function HorizontalServices() {
   const scroller = useRef<HTMLDivElement>(null);
+  const services = useSiteStore((s) => s.services);
 
   const scrollByCard = (dir: -1 | 1) => {
     const el = scroller.current;
@@ -52,7 +53,7 @@ export function HorizontalServices() {
         className="mx-auto mt-12 max-w-7xl overflow-x-auto px-5 pb-4 sm:px-8 [scrollbar-width:thin] snap-x snap-mandatory"
       >
         <div className="flex w-max gap-6">
-          {SERVICES.map((s, i) => (
+          {services.map((s, i) => (
             <div key={s.slug} className="w-[80vw] shrink-0 snap-start sm:w-[330px] lg:w-[340px]">
               <ServiceCard s={s} index={i} />
             </div>

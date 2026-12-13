@@ -23,3 +23,52 @@ export const contactSchema = z.object({
 });
 
 export type ContactValues = z.infer<typeof contactSchema>;
+
+export const loginSchema = z.object({
+  identifier: z
+    .string()
+    .trim()
+    .refine(
+      (v) => /^[6-9]\d{9}$/.test(v) || z.email().safeParse(v).success,
+      "Enter a valid 10-digit mobile number or email address",
+    ),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  remember: z.boolean().optional(),
+});
+
+export type LoginValues = z.infer<typeof loginSchema>;
+
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(2, "Please enter your full name"),
+    mobile: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number"),
+    email: z.union([z.literal(""), z.email("Enter a valid email address")]),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    confirmPassword: z.string().min(6, "Please confirm your password"),
+  })
+  .refine((d) => d.password === d.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match",
+  });
+
+export type RegisterValues = z.infer<typeof registerSchema>;
+
+export const registerApiSchema = z.object({
+  name: z.string().trim().min(2, "Please enter your full name"),
+  mobile: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number"),
+  email: z.union([z.literal(""), z.email("Enter a valid email address")]).optional(),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string().optional(),
+}).refine((d) => !d.confirmPassword || d.password === d.confirmPassword, {
+  path: ["confirmPassword"],
+  message: "Passwords do not match",
+});
+
+export const orderSchema = z.object({
+  name: z.string().trim().min(2, "Please enter your full name"),
+  mobile: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number"),
+  fulfillment: z.enum(["workshop-pickup", "delivery-enquiry"]),
+  notes: z.string().trim().max(500, "Notes must be under 500 characters").optional(),
+});
+
+export type OrderValues = z.infer<typeof orderSchema>;

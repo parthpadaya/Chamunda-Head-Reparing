@@ -8,12 +8,13 @@ import { ProductGallery } from "./ProductGallery";
 import { AddToCartButton, StockBadge, WishlistButton, productWaMessage } from "./ProductCard";
 import { Button } from "@/components/common/Button";
 import { formatPrice, typeLabel } from "@/data/products";
-import { BUSINESS } from "@/data/business";
 import { useRecent } from "@/store/shop";
+import { buildTelUrl, useSiteStore } from "@/store/site";
 
 export function ProductDetail({ p }: { p: Product }) {
   const [qty, setQty] = useState(1);
   const push = useRecent((s) => s.push);
+  const phone = useSiteStore((s) => s.business.phone);
   useEffect(() => push(p.id), [p.id, push]);
 
   const rows: [string, string][] = [
@@ -63,8 +64,8 @@ export function ProductDetail({ p }: { p: Product }) {
           <WishlistButton id={p.id} className="h-11 w-11" />
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Button href={productWaMessage(p)} variant="whatsapp"><MessageCircle size={15} /> Enquire on WhatsApp</Button>
-          <Button href={BUSINESS.tel} variant="secondary"><Phone size={15} /> Contact the Shop</Button>
+          <Button href={productWaMessage(p, phone)} variant="whatsapp"><MessageCircle size={15} /> Enquire on WhatsApp</Button>
+          <Button href={buildTelUrl(phone)} variant="secondary"><Phone size={15} /> Contact the Shop</Button>
         </div>
         <p className="mt-5 flex items-start gap-2 text-xs text-mute"><Heart size={14} className="mt-0.5 shrink-0" /> Cart is a frontend demo – no online payment or order processing yet. Please confirm availability and price with the shop.</p>
       </div>

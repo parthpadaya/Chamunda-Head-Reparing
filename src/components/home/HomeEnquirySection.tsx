@@ -6,11 +6,13 @@ import { SectionTitle } from "@/components/common/SectionTitle";
 import { Button } from "@/components/common/Button";
 import { RepairForm } from "@/components/forms/RepairForm";
 import { ContactForm } from "@/components/forms/ContactForm";
-import { BUSINESS, WA_MESSAGES, waLink } from "@/data/business";
+import { WA_MESSAGES } from "@/data/business";
+import { buildTelUrl, buildWaUrl, useSiteStore } from "@/store/site";
 
 /** Embedded Repair Quote & Quick Contact form section for the home page. */
 export function HomeEnquirySection() {
   const [tab, setTab] = useState<"repair" | "contact">("repair");
+  const phone = useSiteStore((s) => s.business.phone);
 
   return (
     <section id="enquiry-form" className="relative scroll-mt-20 py-20 sm:py-28" aria-labelledby="home-enquiry">
@@ -24,11 +26,11 @@ export function HomeEnquirySection() {
             />
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button href={waLink(WA_MESSAGES.repair)} variant="whatsapp" size="md">
+            <Button href={buildWaUrl(phone, WA_MESSAGES.repair)} variant="whatsapp" size="md">
               <MessageCircle size={16} /> WhatsApp Us
             </Button>
-            <Button href={BUSINESS.tel} variant="secondary" size="md">
-              <Phone size={16} /> {BUSINESS.phone}
+            <Button href={buildTelUrl(phone)} variant="secondary" size="md">
+              <Phone size={16} /> {phone}
             </Button>
           </div>
         </div>

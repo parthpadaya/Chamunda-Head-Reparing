@@ -5,12 +5,15 @@ import { Heart } from "lucide-react";
 import { PageHero } from "@/components/common/PageHero";
 import { Button } from "@/components/common/Button";
 import { ProductCard } from "./ProductCard";
-import { getProductById } from "@/data/products";
 import { useShop } from "@/store/shop";
+import { useSiteStore } from "@/store/site";
 
 export function WishlistView() {
   const { wishlist, hydrated } = useShop();
-  const items = wishlist.map(getProductById).filter((p): p is NonNullable<typeof p> => Boolean(p));
+  const products = useSiteStore((s) => s.products);
+  const items = wishlist
+    .map((id) => products.find((p) => p.id === id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
   return (
     <>
       <PageHero eyebrow="Wishlist" title={["SAVED FOR LATER."]} text="Saved in this browser using LocalStorage (demo)." crumbs={[{ label: "Wishlist" }]} />
