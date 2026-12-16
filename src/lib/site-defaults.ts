@@ -68,6 +68,29 @@ export interface OrderRecord {
   createdAt: string;
 }
 
+export interface PublicUserSummary {
+  id: string;
+  name: string;
+  mobile: string;
+  email?: string;
+  role: "customer" | "admin";
+  loginCount: number;
+  lastLoginAt?: string;
+  createdAt: string;
+}
+
+export interface LoginEventRecord {
+  id: string;
+  userId: string;
+  name: string;
+  mobile: string;
+  email?: string;
+  role: "customer" | "admin";
+  eventType: "login" | "register";
+  device: string;
+  createdAt: string;
+}
+
 export interface SiteDataSnapshot {
   products: Product[];
   services: Service[];
@@ -80,6 +103,12 @@ export interface SiteDataSnapshot {
   orders: OrderRecord[];
   business: BusinessSettings;
   hero: HeroSettings;
+}
+
+export interface AdminSiteSnapshot extends SiteDataSnapshot {
+  users: PublicUserSummary[];
+  loginEvents: LoginEventRecord[];
+  dbConnected: boolean;
 }
 
 export const AVAILABLE_IMAGES = [

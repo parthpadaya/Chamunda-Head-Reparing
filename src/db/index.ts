@@ -11,6 +11,7 @@ export const pool = databaseUrl
   ? (globalForDb.__arenaNextJsPostgresqlPool ??
     new Pool({
       connectionString: databaseUrl,
+      max: 5,
     }))
   : null;
 

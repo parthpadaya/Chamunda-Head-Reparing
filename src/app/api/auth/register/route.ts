@@ -19,12 +19,15 @@ export async function POST(req: Request) {
     );
   }
 
-  const res = await registerServerUser({
-    name: parsed.data.name,
-    mobile: parsed.data.mobile,
-    email: parsed.data.email,
-    password: parsed.data.password,
-  });
+  const res = await registerServerUser(
+    {
+      name: parsed.data.name,
+      mobile: parsed.data.mobile,
+      email: parsed.data.email,
+      password: parsed.data.password,
+    },
+    req.headers.get("user-agent"),
+  );
 
   if (!res.ok) {
     return Response.json({ error: res.error }, { status: 409 });

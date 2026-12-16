@@ -10,11 +10,14 @@ import {
   buildTelUrl,
   buildWaUrl,
   createDefaultSnapshot,
+  type AdminSiteSnapshot,
   type BusinessSettings,
   type ContactMessageRecord,
   type HeroSettings,
+  type LoginEventRecord,
   type OrderItemLine,
   type OrderRecord,
+  type PublicUserSummary,
   type RepairEnquiryRecord,
   type ReviewItem,
   type SiteDataSnapshot,
@@ -28,17 +31,23 @@ export {
   DEFAULT_HERO,
   buildTelUrl,
   buildWaUrl,
+  type AdminSiteSnapshot,
   type BusinessSettings,
   type ContactMessageRecord,
   type HeroSettings,
+  type LoginEventRecord,
   type OrderItemLine,
   type OrderRecord,
+  type PublicUserSummary,
   type RepairEnquiryRecord,
   type ReviewItem,
   type SiteDataSnapshot,
 };
 
 interface SiteState extends SiteDataSnapshot {
+  users: PublicUserSummary[];
+  loginEvents: LoginEventRecord[];
+  dbConnected: boolean;
   hydrated: boolean;
   syncing: boolean;
   lastSyncedAt: string | null;
@@ -125,6 +134,9 @@ export const useSiteStore = create<SiteState>()(
   persist(
     (set, get) => ({
       ...createDefaultSnapshot(),
+      users: [],
+      loginEvents: [],
+      dbConnected: false,
       hydrated: false,
       syncing: false,
       lastSyncedAt: null,
@@ -154,7 +166,7 @@ export const useSiteStore = create<SiteState>()(
         try {
           const res = await fetch("/api/admin/site", { cache: "no-store" });
           if (!res.ok) return;
-          const data = (await res.json()) as Partial<SiteDataSnapshot>;
+          const data = (await res.json()) as Partial<AdminSiteSnapshot>;
           set((s) => ({
             products: Array.isArray(data.products) ? data.products : s.products,
             services: Array.isArray(data.services) ? data.services : s.services,
@@ -165,8 +177,12 @@ export const useSiteStore = create<SiteState>()(
             enquiries: Array.isArray(data.enquiries) ? data.enquiries : s.enquiries,
             messages: Array.isArray(data.messages) ? data.messages : s.messages,
             orders: Array.isArray(data.orders) ? data.orders : s.orders,
+            users: Array.isArray(data.users) ? data.users : s.users,
+            loginEvents: Array.isArray(data.loginEvents) ? data.loginEvents : s.loginEvents,
+            dbConnected: typeof data.dbConnected === "boolean" ? data.dbConnected : s.dbConnected,
             business: data.business ? { ...s.business, ...data.business } : s.business,
             hero: data.hero ? { ...s.hero, ...data.hero } : s.hero,
+            lastSyncedAt: new Date().toISOString(),
           }));
         } catch {
           // Keep current state

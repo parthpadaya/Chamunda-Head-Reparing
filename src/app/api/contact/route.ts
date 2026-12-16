@@ -1,5 +1,5 @@
 import { contactSchema } from "@/lib/schemas";
-import { updateSiteData } from "@/lib/server-store";
+import { createMessageRecord } from "@/lib/server-store";
 
 export async function POST(req: Request) {
   let raw: unknown;
@@ -18,18 +18,12 @@ export async function POST(req: Request) {
   }
 
   const id = `msg-${Date.now().toString(36)}`;
-  await updateSiteData((cur) => ({
-    ...cur,
-    messages: [
-      {
-        ...parsed.data,
-        id,
-        status: "new",
-        createdAt: new Date().toISOString(),
-      },
-      ...cur.messages,
-    ],
-  }));
+  await createMessageRecord({
+    ...parsed.data,
+    id,
+    status: "new",
+    createdAt: new Date().toISOString(),
+  });
 
   return Response.json({ ok: true, id });
 }

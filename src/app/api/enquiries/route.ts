@@ -1,5 +1,5 @@
 import { repairSchema } from "@/lib/schemas";
-import { updateSiteData } from "@/lib/server-store";
+import { createEnquiryRecord } from "@/lib/server-store";
 
 export async function POST(req: Request) {
   let raw: unknown;
@@ -25,20 +25,14 @@ export async function POST(req: Request) {
   const reference = `CHR-${Math.floor(100000 + Math.random() * 900000)}`;
   const id = `enq-${Date.now().toString(36)}`;
 
-  await updateSiteData((cur) => ({
-    ...cur,
-    enquiries: [
-      {
-        ...parsed.data,
-        id,
-        reference,
-        fileNames,
-        status: "new",
-        createdAt: new Date().toISOString(),
-      },
-      ...cur.enquiries,
-    ],
-  }));
+  await createEnquiryRecord({
+    ...parsed.data,
+    id,
+    reference,
+    fileNames,
+    status: "new",
+    createdAt: new Date().toISOString(),
+  });
 
   return Response.json({ ok: true, reference, id });
 }

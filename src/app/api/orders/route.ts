@@ -1,5 +1,5 @@
 import { orderSchema } from "@/lib/schemas";
-import { getFullSiteData, updateSiteData } from "@/lib/server-store";
+import { createOrderRecord, getFullSiteData } from "@/lib/server-store";
 import type { OrderItemLine, OrderRecord } from "@/lib/site-defaults";
 
 interface IncomingLine {
@@ -67,10 +67,6 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
   };
 
-  await updateSiteData((cur) => ({
-    ...cur,
-    orders: [order, ...cur.orders],
-  }));
-
+  await createOrderRecord(order);
   return Response.json({ ok: true, order });
 }

@@ -1,5 +1,5 @@
 import { getSessionUser } from "@/lib/server-auth";
-import { getFullSiteData, updateSiteData } from "@/lib/server-store";
+import { getFullAdminData, updateSiteData } from "@/lib/server-store";
 import { createDefaultSnapshot, type SiteDataSnapshot } from "@/lib/site-defaults";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ export async function GET() {
   if (!user || user.role !== "admin") {
     return Response.json({ error: "Admin authentication required" }, { status: 401 });
   }
-  const site = await getFullSiteData();
+  const site = await getFullAdminData();
   return Response.json(site);
 }
 
@@ -26,7 +26,7 @@ export async function PATCH(req: Request) {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const next = await updateSiteData((cur) => {
+  await updateSiteData((cur) => {
     if (body.reset) {
       return createDefaultSnapshot();
     }
@@ -45,5 +45,6 @@ export async function PATCH(req: Request) {
     };
   });
 
-  return Response.json(next);
+  const full = await getFullAdminData();
+  return Response.json(full);
 }

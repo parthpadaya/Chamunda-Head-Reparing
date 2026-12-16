@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Identifier and password are required." }, { status: 400 });
   }
 
-  const res = await authenticateServerUser(identifier, password);
+  const res = await authenticateServerUser(identifier, password, req.headers.get("user-agent"));
   if (!res.ok) {
     return Response.json({ error: res.error }, { status: 401 });
   }
