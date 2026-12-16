@@ -53,7 +53,7 @@ interface SiteState extends SiteDataSnapshot {
   lastSyncedAt: string | null;
   syncError: string | null;
   syncFromServer: () => Promise<void>;
-  syncAdminFromServer: () => Promise<void>;
+  syncAdminFromServer: () => Promise<"ok" | "unauthorized" | "error">;
   // Products
   addProduct: (p: Omit<Product, "id" | "slug" | "isDemo">) => Product;
   updateProduct: (id: string, patch: Partial<Product>) => void;
@@ -165,7 +165,15 @@ export const useSiteStore = create<SiteState>()(
       syncAdminFromServer: async () => {
         try {
           const res = await fetch("/api/admin/site", { cache: "no-store" });
-          if (!res.ok) return;
+          if (res.status === 401) {
+            set({ syncError: "Admin session expired. Please sign in again." });
+            return "unauthorized";
+          }
+          if (!res.ok) {
+            const err = (await res.json().catch(() => ({}))) as { error?: string };
+            set({ syncError: err.error ?? "Unable to load admin data from server." });
+            return "error";
+          }
           const data = (await res.json()) as Partial<AdminSiteSnapshot>;
           set((s) => ({
             products: Array.isArray(data.products) ? data.products : s.products,
@@ -183,9 +191,12 @@ export const useSiteStore = create<SiteState>()(
             business: data.business ? { ...s.business, ...data.business } : s.business,
             hero: data.hero ? { ...s.hero, ...data.hero } : s.hero,
             lastSyncedAt: new Date().toISOString(),
+            syncError: null,
           }));
+          return "ok";
         } catch {
-          // Keep current state
+          set({ syncError: "Network error syncing with server." });
+          return "error";
         }
       },
 

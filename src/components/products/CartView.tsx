@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
@@ -29,17 +29,28 @@ export function CartView() {
   const {
     register,
     handleSubmit,
+    setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<OrderValues>({
     resolver: zodResolver(orderSchema),
     mode: "onTouched",
-    values: {
+    defaultValues: {
       name: user?.name ?? "",
       mobile: user?.mobile ?? "",
       fulfillment: "workshop-pickup",
       notes: "",
     },
   });
+
+  useEffect(() => {
+    if (user?.name && !getValues("name")) {
+      setValue("name", user.name);
+    }
+    if (user?.mobile && !getValues("mobile")) {
+      setValue("mobile", user.mobile);
+    }
+  }, [user, getValues, setValue]);
 
   const lines = cart
     .map((l) => ({ ...l, p: products.find((x) => x.id === l.id) }))

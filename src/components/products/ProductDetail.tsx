@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Minus, Plus, MessageCircle, Phone, Heart } from "lucide-react";
 import type { Product } from "@/types";
 import { ProductGallery } from "./ProductGallery";
-import { AddToCartButton, StockBadge, WishlistButton, productWaMessage } from "./ProductCard";
+import { AddToCartButton, BuyNowButton, StockBadge, WishlistButton, productWaMessage } from "./ProductCard";
 import { Button } from "@/components/common/Button";
 import { formatPrice, typeLabel } from "@/data/products";
 import { useRecent } from "@/store/shop";
@@ -60,14 +60,15 @@ export function ProductDetail({ p }: { p: Product }) {
             <span className="w-10 text-center font-semibold" aria-live="polite">{qty}</span>
             <button onClick={() => setQty((q) => Math.min(99, q + 1))} aria-label="Increase quantity" className="flex h-11 w-11 items-center justify-center hover:text-accent"><Plus size={16} /></button>
           </div>
-          <div className="min-w-[180px] flex-1"><AddToCartButton id={p.id} qty={qty} disabled={p.availability === "out-of-stock"} /></div>
+          <div className="min-w-[140px] flex-1"><AddToCartButton id={p.id} qty={qty} disabled={p.availability === "out-of-stock"} /></div>
+          <div className="min-w-[140px] flex-1"><BuyNowButton id={p.id} qty={qty} disabled={p.availability === "out-of-stock"} /></div>
           <WishlistButton id={p.id} className="h-11 w-11" />
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Button href={productWaMessage(p, phone)} variant="whatsapp"><MessageCircle size={15} /> Enquire on WhatsApp</Button>
           <Button href={buildTelUrl(phone)} variant="secondary"><Phone size={15} /> Contact the Shop</Button>
         </div>
-        <p className="mt-5 flex items-start gap-2 text-xs text-mute"><Heart size={14} className="mt-0.5 shrink-0" /> Cart is a frontend demo – no online payment or order processing yet. Please confirm availability and price with the shop.</p>
+        <p className="mt-5 flex items-start gap-2 text-xs text-mute"><Heart size={14} className="mt-0.5 shrink-0" /> Add items to cart or click Buy Now to submit an order request straight to the workshop admin panel.</p>
       </div>
     </div>
   );

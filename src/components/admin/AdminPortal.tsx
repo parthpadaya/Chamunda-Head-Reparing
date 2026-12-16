@@ -55,6 +55,7 @@ export function AdminPortal() {
   const user = useAuth((s) => s.user);
   const authHydrated = useAuth((s) => s.hydrated);
   const logout = useAuth((s) => s.logout);
+  const refreshSession = useAuth((s) => s.refreshSession);
 
   const products = useSiteStore((s) => s.products);
   const services = useSiteStore((s) => s.services);
@@ -82,10 +83,23 @@ export function AdminPortal() {
   const importRef = useRef<HTMLInputElement>(null);
   const prevCountsRef = useRef<{ orders: number; enquiries: number; logins: number } | null>(null);
 
+  // Verify cookie session with server on mount so stale localStorage admin sessions cannot hide 401s
+  useEffect(() => {
+    void refreshSession();
+  }, [refreshSession]);
+
   // Real-time sync: SSE stream + 3-second polling fallback for multi-instance serverless
   useEffect(() => {
     if (user?.role !== "admin") return;
-    void syncAdminFromServer();
+
+    const runSync = async () => {
+      const status = await syncAdminFromServer();
+      if (status === "unauthorized") {
+        await logout();
+      }
+    };
+
+    void runSync();
 
     let es: EventSource | null = null;
     try {
@@ -99,7 +113,7 @@ export function AdminPortal() {
         } catch {
           // Ignore malformed event
         }
-        void syncAdminFromServer();
+        void runSync();
       });
     } catch {
       // EventSource unsupported
@@ -107,7 +121,7 @@ export function AdminPortal() {
 
     const poll = setInterval(() => {
       if (document.visibilityState === "visible") {
-        void syncAdminFromServer();
+        void runSync();
       }
     }, 3000);
 
@@ -115,7 +129,7 @@ export function AdminPortal() {
       clearInterval(poll);
       es?.close();
     };
-  }, [user?.role, syncAdminFromServer]);
+  }, [user?.role, syncAdminFromServer, logout]);
 
   // Detect new cross-device orders, enquiries, or logins during polling
   useEffect(() => {

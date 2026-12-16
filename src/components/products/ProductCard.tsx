@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Heart, MessageCircle, ShoppingCart } from "lucide-react";
+import { ArrowRight, Check, Heart, MessageCircle, ShoppingCart } from "lucide-react";
 import type { Product } from "@/types";
 import { availabilityLabel, formatPrice } from "@/data/products";
 import { useShop } from "@/store/shop";
@@ -32,21 +33,41 @@ export function AddToCartButton({ id, qty = 1, disabled, full = true }: { id: st
   const [done, setDone] = useState(false);
   return (
     <motion.button
+      type="button"
       whileTap={{ scale: 0.95 }}
       disabled={disabled}
       onClick={() => {
         add(id, qty);
         setDone(true);
-        setTimeout(() => setDone(false), 1400);
+        setTimeout(() => setDone(false), 2200);
       }}
-      className={`inline-flex items-center justify-center gap-2 rounded-sm bg-accent px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink transition hover:bg-accent2 disabled:cursor-not-allowed disabled:opacity-40 ${full ? "w-full" : ""}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-sm border border-accent/60 bg-ink px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-accent transition hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-40 ${full ? "w-full" : ""}`}
     >
       <AnimatePresence mode="wait" initial={false}>
-        <motion.span key={done ? "d" : "a"} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.18 }} className="flex items-center gap-2">
-          {done ? <Check size={15} /> : <ShoppingCart size={15} />}
+        <motion.span key={done ? "d" : "a"} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.18 }} className="flex items-center gap-1.5">
+          {done ? <Check size={14} /> : <ShoppingCart size={14} />}
           {done ? "Added" : "Add to Cart"}
         </motion.span>
       </AnimatePresence>
+    </motion.button>
+  );
+}
+
+export function BuyNowButton({ id, qty = 1, disabled, full = true }: { id: string; qty?: number; disabled?: boolean; full?: boolean }) {
+  const add = useShop((s) => s.addToCart);
+  const router = useRouter();
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.95 }}
+      disabled={disabled}
+      onClick={() => {
+        add(id, qty);
+        router.push("/cart");
+      }}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-sm bg-accent px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition hover:bg-accent2 disabled:cursor-not-allowed disabled:opacity-40 ${full ? "w-full" : ""}`}
+    >
+      Buy Now <ArrowRight size={14} />
     </motion.button>
   );
 }
@@ -89,13 +110,16 @@ export function ProductCard({ p, showEngineCode = true }: { p: Product; showEngi
           </div>
           <StockBadge a={p.availability} />
         </div>
-        <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
+        <div className="mt-4 grid grid-cols-2 gap-2">
           <AddToCartButton id={p.id} disabled={p.availability === "out-of-stock"} />
-          <a href={productWaMessage(p, phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp enquiry for ${p.name}`} className="flex h-full w-11 items-center justify-center rounded-sm bg-[#1fa855] text-white transition hover:bg-[#25c564] active:scale-95">
-            <MessageCircle size={17} />
+          <BuyNowButton id={p.id} disabled={p.availability === "out-of-stock"} />
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <Link href={`/products/${p.slug}`} className="hover-underline text-xs font-semibold uppercase tracking-[0.18em] text-silver hover:text-accent">View Details</Link>
+          <a href={productWaMessage(p, phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp enquiry for ${p.name}`} className="inline-flex items-center gap-1.5 rounded-sm bg-[#1fa855] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-white transition hover:bg-[#25c564] active:scale-95">
+            <MessageCircle size={14} /> WhatsApp
           </a>
         </div>
-        <Link href={`/products/${p.slug}`} className="hover-underline mt-4 self-start text-xs font-semibold uppercase tracking-[0.18em] text-silver hover:text-accent">View Details</Link>
       </div>
     </motion.article>
   );

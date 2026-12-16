@@ -359,7 +359,8 @@ export async function isDatabaseConnected(): Promise<boolean> {
   try {
     await ensurePgTables();
     return true;
-  } catch {
+  } catch (err) {
+    console.error("[db] PostgreSQL connection check failed:", err);
     return false;
   }
 }
@@ -373,8 +374,8 @@ export async function getPublicSiteData() {
       void messages;
       void orders;
       return publicSite;
-    } catch {
-      // Fall back to file store
+    } catch (err) {
+      console.error("[db] getFullAdminData PostgreSQL query failed:", err);
     }
   }
   const env = await readFileEnvelope();
@@ -389,8 +390,8 @@ export async function getFullSiteData(): Promise<SiteDataSnapshot> {
   if (db) {
     try {
       return await readPgSiteSnapshot();
-    } catch {
-      // Fall back to file store
+    } catch (err) {
+      console.error("[db] getFullAdminData PostgreSQL query failed:", err);
     }
   }
   const env = await readFileEnvelope();
@@ -443,8 +444,8 @@ export async function getFullAdminData(): Promise<AdminSiteSnapshot> {
         })),
         dbConnected: true,
       };
-    } catch {
-      // Fall back to file store
+    } catch (err) {
+      console.error("[db] getFullAdminData PostgreSQL query failed:", err);
     }
   }
   const env = await readFileEnvelope();
@@ -474,8 +475,8 @@ export async function createOrderRecord(order: OrderRecord): Promise<void> {
       });
       emitAdminEvent("order", `New order ${order.reference} from ${order.name} (+91 ${order.mobile})`);
       return;
-    } catch {
-      // Fallback
+    } catch (err) {
+      console.error("[db] createOrderRecord PostgreSQL insert failed:", err);
     }
   }
   const env = await readFileEnvelope();
@@ -499,8 +500,8 @@ export async function createEnquiryRecord(enq: RepairEnquiryRecord): Promise<voi
       });
       emitAdminEvent("enquiry", `New repair enquiry ${enq.reference} from ${enq.name} (${enq.brand} ${enq.model})`);
       return;
-    } catch {
-      // Fallback
+    } catch (err) {
+      console.error("[db] createEnquiryRecord PostgreSQL insert failed:", err);
     }
   }
   const env = await readFileEnvelope();
@@ -525,8 +526,8 @@ export async function createMessageRecord(msg: ContactMessageRecord): Promise<vo
       });
       emitAdminEvent("message", `New contact message from ${msg.name} (+91 ${msg.mobile})`);
       return;
-    } catch {
-      // Fallback
+    } catch (err) {
+      console.error("[db] createMessageRecord PostgreSQL insert failed:", err);
     }
   }
   const env = await readFileEnvelope();
@@ -546,64 +547,73 @@ export async function updateSiteData(
       const nextSite = updater(current);
       const { orders, enquiries, messages, ...cmsPart } = nextSite;
 
-      await db
-        .insert(siteStoreState)
-        .values({ key: STORE_KEY, data: cmsPart })
-        .onConflictDoUpdate({
-          target: siteStoreState.key,
-          set: { data: cmsPart, updatedAt: new Date() },
-        });
+      await db.transaction(async (tx) => {
+        await tx
+          .insert(siteStoreState)
+          .values({ key: STORE_KEY, data: cmsPart })
+          .onConflictDoUpdate({
+            target: siteStoreState.key,
+            set: { data: cmsPart, updatedAt: new Date() },
+          });
 
-      // Sync relational orders, enquiries, messages atomically when updated by Admin
-      await db.delete(customerOrders);
-      if (orders.length > 0) {
-        await db.insert(customerOrders).values(
-          orders.map((o) => ({
-            id: o.id,
-            reference: o.reference,
-            name: o.name,
-            mobile: o.mobile,
-            fulfillment: o.fulfillment,
-            notes: o.notes ?? null,
-            items: o.items,
-            subtotal: o.subtotal,
-            status: o.status,
-            createdAt: o.createdAt,
-          })),
-        );
-      }
+        // Only replace relational tables when explicitly modified so unrelated
+        // CMS edits cannot race with or overwrite incoming customer requests.
+        if (orders !== current.orders) {
+          await tx.delete(customerOrders);
+          if (orders.length > 0) {
+            await tx.insert(customerOrders).values(
+              orders.map((o) => ({
+                id: o.id,
+                reference: o.reference,
+                name: o.name,
+                mobile: o.mobile,
+                fulfillment: o.fulfillment,
+                notes: o.notes ?? null,
+                items: o.items,
+                subtotal: o.subtotal,
+                status: o.status,
+                createdAt: o.createdAt,
+              })),
+            );
+          }
+        }
 
-      await db.delete(repairEnquiries);
-      if (enquiries.length > 0) {
-        await db.insert(repairEnquiries).values(
-          enquiries.map((e) => ({
-            id: e.id,
-            reference: e.reference,
-            payload: e,
-            status: e.status,
-            createdAt: e.createdAt,
-          })),
-        );
-      }
+        if (enquiries !== current.enquiries) {
+          await tx.delete(repairEnquiries);
+          if (enquiries.length > 0) {
+            await tx.insert(repairEnquiries).values(
+              enquiries.map((e) => ({
+                id: e.id,
+                reference: e.reference,
+                payload: e,
+                status: e.status,
+                createdAt: e.createdAt,
+              })),
+            );
+          }
+        }
 
-      await db.delete(contactMessages);
-      if (messages.length > 0) {
-        await db.insert(contactMessages).values(
-          messages.map((m) => ({
-            id: m.id,
-            name: m.name,
-            mobile: m.mobile,
-            message: m.message,
-            status: m.status,
-            createdAt: m.createdAt,
-          })),
-        );
-      }
+        if (messages !== current.messages) {
+          await tx.delete(contactMessages);
+          if (messages.length > 0) {
+            await tx.insert(contactMessages).values(
+              messages.map((m) => ({
+                id: m.id,
+                name: m.name,
+                mobile: m.mobile,
+                message: m.message,
+                status: m.status,
+                createdAt: m.createdAt,
+              })),
+            );
+          }
+        }
+      });
 
       emitAdminEvent("site-update", "Site settings updated by admin");
       return nextSite;
-    } catch {
-      // Fallback to file store
+    } catch (err) {
+      console.error("[db] updateSiteData PostgreSQL transaction failed:", err);
     }
   }
 
@@ -786,8 +796,8 @@ export async function registerServerUser(
 
       await recordLoginActivity(created, "register", userAgent);
       return { ok: true, user: created };
-    } catch {
-      // Fall back to file store
+    } catch (err) {
+      console.error("[db] getFullAdminData PostgreSQL query failed:", err);
     }
   }
 
