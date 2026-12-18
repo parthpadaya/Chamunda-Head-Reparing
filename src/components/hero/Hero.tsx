@@ -38,8 +38,9 @@ export function Hero({ showScene = true }: { showScene?: boolean }) {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
+    const isMobile = window.innerWidth < 768;
     const ctx = gsap.context(() => {
-      if (reduced) {
+      if (reduced || isMobile) {
         gsap.set(".h-line, .h-fade, .h-img, .h-label", { opacity: 1, y: 0, x: 0, rotateY: 0, scale: 1 });
         return;
       }

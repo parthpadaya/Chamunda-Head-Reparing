@@ -2,8 +2,15 @@
 
 import { motion, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
+import { useIsDesktop, useReducedMotionPref } from "@/hooks/useMotion";
 
 export function Reveal({ children, delay = 0, y = 24, className = "", as = "div" }: { children: ReactNode; delay?: number; y?: number; className?: string; as?: "div" | "li" | "section" | "article" }) {
+  const desktop = useIsDesktop(768);
+  const reduced = useReducedMotionPref();
+  if (!desktop || reduced) {
+    const Tag = as;
+    return <Tag className={className}>{children}</Tag>;
+  }
   const M = motion[as];
   return (
     <M
@@ -25,6 +32,11 @@ const item: Variants = {
 };
 
 export function Stagger({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const desktop = useIsDesktop(768);
+  const reduced = useReducedMotionPref();
+  if (!desktop || reduced) {
+    return <div className={className}>{children}</div>;
+  }
   return (
     <motion.div className={className} variants={container} initial="hidden" whileInView="show" viewport={{ once: true, amount: "some" }}>
       {children}
@@ -33,6 +45,11 @@ export function Stagger({ children, className = "" }: { children: ReactNode; cla
 }
 
 export function StaggerItem({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const desktop = useIsDesktop(768);
+  const reduced = useReducedMotionPref();
+  if (!desktop || reduced) {
+    return <div className={className}>{children}</div>;
+  }
   return (
     <motion.div className={className} variants={item}>
       {children}
@@ -42,6 +59,11 @@ export function StaggerItem({ children, className = "" }: { children: ReactNode;
 
 /** Image reveal with smooth fade and scale (avoids clipPath unit-mismatch issues). */
 export function ImageReveal({ children, className = "", from = "left" }: { children: ReactNode; className?: string; from?: "left" | "right" | "bottom" }) {
+  const desktop = useIsDesktop(768);
+  const reduced = useReducedMotionPref();
+  if (!desktop || reduced) {
+    return <div className={className}>{children}</div>;
+  }
   const offset = from === "left" ? { x: -24, y: 0 } : from === "right" ? { x: 24, y: 0 } : { x: 0, y: 24 };
   return (
     <motion.div
@@ -58,6 +80,17 @@ export function ImageReveal({ children, className = "", from = "left" }: { child
 
 /** Masked line-by-line text reveal. */
 export function MaskText({ lines, className = "", delay = 0 }: { lines: string[]; className?: string; delay?: number }) {
+  const desktop = useIsDesktop(768);
+  const reduced = useReducedMotionPref();
+  if (!desktop || reduced) {
+    return (
+      <span className={className}>
+        {lines.map((l, i) => (
+          <span key={i} className="block pb-[0.06em]">{l}</span>
+        ))}
+      </span>
+    );
+  }
   return (
     <span className={className}>
       {lines.map((l, i) => (

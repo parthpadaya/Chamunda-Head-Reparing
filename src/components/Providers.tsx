@@ -31,19 +31,24 @@ export function Providers({ children }: { children: ReactNode }) {
     void useAuth.getState().refreshSession();
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    if (reduced || isCoarsePointer) return;
 
-    const lenis = new Lenis({ duration: 1.1, smoothWheel: true, wheelMultiplier: 0.95 });
-    window.__lenis = lenis;
-    lenis.on("scroll", ScrollTrigger.update);
-    const tick = (t: number) => lenis.raf(t * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
-    return () => {
-      gsap.ticker.remove(tick);
-      lenis.destroy();
-      window.__lenis = undefined;
-    };
+    try {
+      const lenis = new Lenis({ duration: 1.1, smoothWheel: true, wheelMultiplier: 0.95 });
+      window.__lenis = lenis;
+      lenis.on("scroll", ScrollTrigger.update);
+      const tick = (t: number) => lenis.raf(t * 1000);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+      return () => {
+        gsap.ticker.remove(tick);
+        lenis.destroy();
+        window.__lenis = undefined;
+      };
+    } catch {
+      return;
+    }
   }, []);
 
   useEffect(() => {

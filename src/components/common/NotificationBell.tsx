@@ -70,7 +70,15 @@ export function NotificationBell() {
 
   const clientPerm = useSyncExternalStore<NotificationPermission | "unsupported">(
     () => () => {},
-    () => ("Notification" in window ? Notification.permission : "unsupported"),
+    () => {
+      try {
+        return typeof window !== "undefined" && typeof window.Notification !== "undefined"
+          ? window.Notification.permission
+          : "unsupported";
+      } catch {
+        return "unsupported";
+      }
+    },
     () => "unsupported",
   );
   const perm = permOverride ?? clientPerm;
@@ -97,9 +105,13 @@ export function NotificationBell() {
   const unreadCount = items.filter((n) => !readIds.includes(n.id)).length;
 
   const enableBrowserAlerts = async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) return;
-    const res = await Notification.requestPermission();
-    setPermOverride(res);
+    try {
+      if (typeof window === "undefined" || typeof window.Notification === "undefined") return;
+      const res = await window.Notification.requestPermission();
+      setPermOverride(res);
+    } catch {
+      setPermOverride("denied");
+    }
   };
 
   return (
@@ -109,7 +121,7 @@ export function NotificationBell() {
         onClick={() => setOpen((v) => !v)}
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={open}
-        className={`relative rounded-full p-2.5 transition hover:bg-white/5 hover:text-accent ${
+        className={`relative rounded-full p-2 transition hover:bg-white/5 hover:text-accent sm:p-2.5 ${
           open ? "text-accent" : "text-silver"
         }`}
       >

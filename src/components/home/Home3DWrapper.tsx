@@ -1,10 +1,21 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { useReducedMotionPref } from "@/hooks/useMotion";
+import { useIsDesktop, useReducedMotionPref } from "@/hooks/useMotion";
 
 const Scroll3DCanvas = dynamic(() => import("@/components/animations/Scroll3DCanvas"), { ssr: false });
+
+class WebGLErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (this.state.failed) return null;
+    return this.props.children;
+  }
+}
 
 const CHAPTERS = [
   { id: "top", label: "Hero" },
@@ -25,6 +36,7 @@ const CIRC = 2 * Math.PI * R;
 
 export function Home3DShell({ children }: { children: ReactNode }) {
   const reduced = useReducedMotionPref();
+  const desktop = useIsDesktop(768);
   const [pct, setPct] = useState(0);
   const [activeId, setActiveId] = useState("top");
 
@@ -60,7 +72,11 @@ export function Home3DShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative">
-      {!reduced && <Scroll3DCanvas />}
+      {desktop && !reduced && (
+        <WebGLErrorBoundary>
+          <Scroll3DCanvas />
+        </WebGLErrorBoundary>
+      )}
 
       {/* Sleek top circular-angle progress bar */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] bg-transparent" aria-hidden="true">

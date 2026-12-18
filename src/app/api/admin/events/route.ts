@@ -34,8 +34,19 @@ export async function GET(req: Request) {
         send("ping", { at: Date.now() });
       }, 20000);
 
+      // Close cleanly before Vercel's 300s function limit so EventSource reconnects without timeout errors
+      const maxLife = setTimeout(() => {
+        cleanup?.();
+        try {
+          controller.close();
+        } catch {
+          // Already closed
+        }
+      }, 240000);
+
       cleanup = () => {
         clearInterval(heartbeat);
+        clearTimeout(maxLife);
         unsubscribe();
       };
 

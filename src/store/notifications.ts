@@ -29,10 +29,10 @@ interface NotificationState {
 const MAX_STORED_IDS = 120;
 
 function fireBrowserNotification(item: ToastItem) {
-  if (typeof window === "undefined" || !("Notification" in window)) return;
-  if (Notification.permission !== "granted") return;
   try {
-    const n = new Notification(item.title, {
+    if (typeof window === "undefined" || typeof window.Notification === "undefined") return;
+    if (window.Notification.permission !== "granted") return;
+    const n = new window.Notification(item.title, {
       body: item.message,
       icon: "/images/hero-head.jpg",
     });

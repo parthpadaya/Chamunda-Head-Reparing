@@ -35,7 +35,7 @@ export function Section3D({
   const scale = useTransform(scrollYProgress, [0, 0.5, 1], [minScale, 1, minScale]);
   const y = useTransform(scrollYProgress, [0, 0.5, 1], [subtle ? 10 : desktop ? 28 : 16, 0, subtle ? -10 : desktop ? -28 : -16]);
 
-  if (reduced) {
+  if (!desktop || reduced) {
     return <div className={className}>{children}</div>;
   }
 
