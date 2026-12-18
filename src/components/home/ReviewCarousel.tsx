@@ -29,7 +29,7 @@ export function ReviewCarousel() {
         <p className="mx-auto mt-4 inline-block rounded-full border border-accent/40 bg-accent/10 px-4 py-1.5 text-xs uppercase tracking-widest text-accent2">Placeholders · genuine reviews will be added later</p>
         <div className="glow-border relative mt-10 min-h-[260px] overflow-hidden rounded-xl bg-card p-8 sm:p-12">
           <Quote className="absolute left-6 top-6 text-accent/20" size={64} />
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div key={safeIdx} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.45 }} className="relative">
               <div className="mb-5 flex justify-center gap-1" aria-label={`${r.rating} out of 5 stars (placeholder)`}>
                 {Array.from({ length: 5 }).map((_, s) => <Star key={s} size={18} className={s < r.rating ? "fill-accent text-accent" : "text-mute"} />)}

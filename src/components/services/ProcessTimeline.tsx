@@ -89,7 +89,7 @@ export function ProcessTimeline() {
             </ol>
           </div>
           <div className="mt-10 grid grid-cols-2 items-center gap-10">
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={active}
                 initial={{ opacity: 0, x: -24 }}
@@ -103,7 +103,7 @@ export function ProcessTimeline() {
               </motion.div>
             </AnimatePresence>
             <div className="glow-border relative aspect-[16/9] overflow-hidden rounded-lg bg-card">
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={active}
                   className="absolute inset-0"
@@ -124,12 +124,8 @@ export function ProcessTimeline() {
         {/* Mobile vertical */}
         <ol className="relative ml-4 mt-12 space-y-10 border-l border-line pl-8 lg:hidden">
           {PROCESS_STAGES.map((s, i) => (
-            <motion.li
+            <li
               key={s.title}
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.1 }}
-              transition={{ duration: 0.5 }}
               className="relative"
             >
               <span className="font-display absolute -left-[3.15rem] flex h-9 w-9 items-center justify-center rounded-full border-2 border-accent bg-ink text-sm font-bold text-accent">
@@ -140,7 +136,7 @@ export function ProcessTimeline() {
               </div>
               <h3 className="font-display text-2xl font-bold uppercase">{s.title}</h3>
               <p className="mt-2 text-mute">{s.text}</p>
-            </motion.li>
+            </li>
           ))}
         </ol>
       </div>

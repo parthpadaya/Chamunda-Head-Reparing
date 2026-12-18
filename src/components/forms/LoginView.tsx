@@ -155,11 +155,7 @@ export function LoginView() {
 
   if (user) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mx-auto max-w-5xl space-y-8"
-      >
+      <div className="mx-auto max-w-5xl space-y-8">
         <div className="glow-border rounded-2xl bg-card p-6 sm:p-10">
           <div className="flex flex-wrap items-start justify-between gap-6 border-b border-line pb-6">
             <div className="flex items-center gap-4">
@@ -330,7 +326,7 @@ export function LoginView() {
             )}
           </div>
         </div>
-      </motion.div>
+      </div>
     );
   }
 
@@ -381,7 +377,7 @@ export function LoginView() {
           </p>
         )}
 
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           {mode === "login" ? (
             <motion.form
               key="login"

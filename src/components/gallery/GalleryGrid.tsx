@@ -72,12 +72,9 @@ export function GalleryGrid() {
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((g, i) => (
-          <motion.button
+          <button
             type="button"
             key={g.id}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: Math.min(i * 0.04, 0.25) }}
             onClick={() => setOpen(i)}
             aria-label={`Open ${g.title}`}
             className="glow-border group relative block w-full overflow-hidden rounded-lg bg-panel text-left"
@@ -97,7 +94,7 @@ export function GalleryGrid() {
                 <p className="font-display text-lg uppercase text-white">{g.title}</p>
               </div>
             </div>
-          </motion.button>
+          </button>
         ))}
       </div>
 

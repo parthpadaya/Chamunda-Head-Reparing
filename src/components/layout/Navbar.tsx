@@ -74,7 +74,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${scrolled || open ? "border-b border-line bg-ink/85 backdrop-blur-xl" : "bg-transparent"}`}>
+      <header className={`fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-all duration-500 ${scrolled || open ? "border-line bg-ink/95 shadow-[0_8px_30px_rgba(0,0,0,0.6)]" : "border-line/40 bg-ink/80"}`}>
         <div className={`mx-auto flex max-w-[1500px] items-center justify-between gap-2 px-3 transition-all duration-500 sm:gap-4 sm:px-8 ${scrolled ? "h-16 sm:h-[68px]" : "h-16 sm:h-20"}`}>
           <Logo />
 

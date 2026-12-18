@@ -80,7 +80,7 @@ export function StockBadge({ a }: { a: Product["availability"] }) {
 export function ProductCard({ p, showEngineCode = true }: { p: Product; showEngineCode?: boolean }) {
   const phone = useSiteStore((s) => s.business.phone);
   return (
-    <motion.article layout initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.45 }} className="glow-border group flex flex-col overflow-hidden rounded-lg bg-card transition-transform duration-500 hover:-translate-y-1.5">
+    <motion.article layout initial={false} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.35 }} className="glow-border group flex flex-col overflow-hidden rounded-lg bg-card transition-transform duration-500 hover:-translate-y-1.5">
       <div className="relative aspect-[4/3] overflow-hidden bg-panel">
         <Link href={`/products/${p.slug}`} aria-label={`View ${p.name}`} className="block h-full w-full">
           <Image src={p.images[0]} alt={p.name} fill sizes="(min-width:1280px) 22vw, (min-width:640px) 45vw, 95vw" className="object-cover transition-transform duration-700 group-hover:scale-110" />

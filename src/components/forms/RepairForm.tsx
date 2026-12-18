@@ -150,7 +150,7 @@ export function RepairForm() {
         ))}
       </ol>
 
-      <AnimatePresence mode="wait" custom={dir}>
+      <AnimatePresence mode="wait" initial={false} custom={dir}>
         <motion.div key={step} initial={{ opacity: 0, x: dir * 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -40 }} transition={{ duration: 0.3 }} className="space-y-5">
           {step === 0 && (
             <>
