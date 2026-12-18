@@ -102,13 +102,25 @@ export function searchSiteProducts(q: string, products: Product[]) {
   return searchProducts(q, products);
 }
 
-async function pushAdminPatch(patch: Partial<SiteDataSnapshot> & { reset?: boolean }) {
+type AdminPatchPayload = Partial<SiteDataSnapshot> & { reset?: boolean };
+
+let pendingAdminPatch: AdminPatchPayload = {};
+let patchTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function pushAdminPatch(patch: AdminPatchPayload) {
+  if (patchTimer) {
+    clearTimeout(patchTimer);
+    patchTimer = null;
+  }
+  const merged = { ...pendingAdminPatch, ...patch };
+  pendingAdminPatch = {};
+
   try {
     useSiteStore.setState({ syncing: true, syncError: null });
     const res = await fetch("/api/admin/site", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
+      body: JSON.stringify(merged),
     });
     if (!res.ok) {
       const err = (await res.json().catch(() => ({}))) as { error?: string };
@@ -129,6 +141,14 @@ async function pushAdminPatch(patch: Partial<SiteDataSnapshot> & { reset?: boole
       syncError: "Network error while saving changes.",
     });
   }
+}
+
+function scheduleAdminPatch(patch: AdminPatchPayload, delayMs = 350) {
+  pendingAdminPatch = { ...pendingAdminPatch, ...patch };
+  if (patchTimer) clearTimeout(patchTimer);
+  patchTimer = setTimeout(() => {
+    void pushAdminPatch({});
+  }, delayMs);
 }
 
 export const useSiteStore = create<SiteState>()(
@@ -252,7 +272,7 @@ export const useSiteStore = create<SiteState>()(
           item.slug === slug ? { ...item, ...patch } : item,
         );
         set({ services });
-        void pushAdminPatch({ services });
+        scheduleAdminPatch({ services });
       },
       deleteService: (slug) => {
         const services = get().services.filter((item) => item.slug !== slug);
@@ -315,14 +335,24 @@ export const useSiteStore = create<SiteState>()(
         const ref = t.reference.trim().toUpperCase();
         const tracking = [{ ...t, reference: ref }, ...get().tracking.filter((x) => x.reference !== ref)];
         set({ tracking });
-        void pushAdminPatch({ tracking });
+        useNotifications.getState().pushToast({
+          category: "tracking",
+          title: `Tracking Added (${ref})`,
+          message: `${t.vehicle} added to repair tracking.`,
+        });
+        void pushAdminPatch({ tracking }).then(() => useNotifications.getState().syncNotifications());
       },
       updateTracking: (reference, patch) => {
         const tracking = get().tracking.map((t) =>
           t.reference === reference ? { ...t, ...patch } : t,
         );
         set({ tracking });
-        void pushAdminPatch({ tracking });
+        useNotifications.getState().pushToast({
+          category: "tracking",
+          title: `Tracking Updated (${reference})`,
+          message: patch.updated ?? "Repair stage updated & customer notified.",
+        });
+        void pushAdminPatch({ tracking }).then(() => useNotifications.getState().syncNotifications());
       },
       deleteTracking: (reference) => {
         const tracking = get().tracking.filter((t) => t.reference !== reference);
@@ -420,12 +450,12 @@ export const useSiteStore = create<SiteState>()(
       updateBusiness: (patch) => {
         const business = { ...get().business, ...patch };
         set({ business });
-        void pushAdminPatch({ business });
+        scheduleAdminPatch({ business });
       },
       updateHero: (patch) => {
         const hero = { ...get().hero, ...patch };
         set({ hero });
-        void pushAdminPatch({ hero });
+        scheduleAdminPatch({ hero });
       },
 
       importSnapshot: (json) => {

@@ -8,7 +8,10 @@ import { Button } from "@/components/common/Button";
 import { ImageReveal, Reveal, Stagger, StaggerItem } from "@/components/common/Reveal";
 import { CtaBand } from "@/components/home/CtaBand";
 import { SERVICES, getService } from "@/data/services";
+import { getPublicSiteData } from "@/lib/server-store";
 import { waLink } from "@/data/business";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return SERVICES.map((s) => ({ slug: s.slug }));
@@ -16,15 +19,17 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const s = getService(slug);
+  const site = await getPublicSiteData();
+  const s = site.services.find((x) => x.slug === slug) ?? getService(slug);
   return s ? { title: s.title, description: s.short } : { title: "Service not found" };
 }
 
 export default async function ServiceDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const s = getService(slug);
+  const site = await getPublicSiteData();
+  const s = site.services.find((x) => x.slug === slug) ?? getService(slug);
   if (!s) notFound();
-  const others = SERVICES.filter((x) => x.slug !== s.slug).slice(0, 4);
+  const others = site.services.filter((x) => x.slug !== s.slug).slice(0, 4);
 
   return (
     <>
