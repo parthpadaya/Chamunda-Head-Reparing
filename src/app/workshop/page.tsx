@@ -21,7 +21,7 @@ const blocks = [
 export default function WorkshopPage() {
   return (
     <>
-      <PageHero eyebrow="Workshop" title={["WHERE PRECISION", "MEETS EXPERIENCE."]} text="A look at the kind of work done on engine heads. Images are illustrative placeholders until real workshop photographs are added." image="/images/workshop-bench.jpg" crumbs={[{ label: "Workshop" }]} />
+      <PageHero eyebrow="Workshop · 25+ Years Experience" title={["WHERE PRECISION", "MEETS EXPERIENCE."]} text="Over 25 years of hands-on car and diesel engine head inspection, machining, and restoration in Gondal, Rajkot." image="/images/workshop-bench.jpg" crumbs={[{ label: "Workshop" }]} />
       <section className="mx-auto max-w-7xl space-y-24 px-5 py-20 sm:px-8">
         {blocks.map((b, i) => (
           <div key={b.t} className={`grid items-center gap-10 lg:grid-cols-2 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>

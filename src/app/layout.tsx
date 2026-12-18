@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     template: "%s | Chamunda Head Reparing",
   },
   description:
-    "Chamunda Head Reparing, Opposite Bus Stand, Gondal, Rajkot, Gujarat. Car and diesel engine head repair, reconditioning, restoration and sales. Call 9825035374.",
+    "Chamunda Head Reparing, Opposite Bus Stand, Gondal, Rajkot, Gujarat. 25+ years experience in car and diesel engine head repair, reconditioning, restoration and sales. Call 9825035374.",
   keywords: ["engine head repair", "cylinder head repair", "diesel engine head", "car engine head", "Gondal", "Rajkot", "Gujarat"],
   openGraph: {
     title: "Chamunda Head Reparing – Precision Repair. Perfect Performance.",

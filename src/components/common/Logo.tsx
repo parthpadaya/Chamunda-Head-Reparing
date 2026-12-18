@@ -17,11 +17,11 @@ export function LogoMark({ size = 40, spin = false }: { size?: number; spin?: bo
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" aria-label="Chamunda Head Reparing – Home" className={`flex items-center gap-3 ${className}`}>
-      <LogoMark />
+    <Link href="/" aria-label="Chamunda Head Reparing – Home" className={`flex shrink-0 items-center gap-2 sm:gap-3 ${className}`}>
+      <LogoMark size={36} />
       <span className="leading-none">
-        <span className="font-display block text-xl font-bold tracking-[0.12em] text-white">CHAMUNDA</span>
-        <span className="block text-[10px] font-semibold tracking-[0.32em] text-accent">HEAD REPARING</span>
+        <span className="font-display block text-lg font-bold tracking-[0.1em] text-white sm:text-xl sm:tracking-[0.12em]">CHAMUNDA</span>
+        <span className="block text-[9px] font-semibold tracking-[0.24em] text-accent sm:text-[10px] sm:tracking-[0.32em]">HEAD REPARING</span>
       </span>
     </Link>
   );

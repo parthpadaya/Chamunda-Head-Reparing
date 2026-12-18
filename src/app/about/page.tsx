@@ -11,7 +11,7 @@ import { BUSINESS } from "@/data/business";
 
 export const metadata: Metadata = {
   title: "About Us",
-  description: "Chamunda Head Reparing is an automotive workshop in Gondal, Rajkot specializing in car and diesel engine head repair and sales.",
+  description: "Chamunda Head Reparing brings 25+ years of experience in Gondal, Rajkot specializing in car and diesel engine head repair and sales.",
 };
 
 export default function AboutPage() {
@@ -32,7 +32,9 @@ export default function AboutPage() {
                   <li key={x} className="flex items-center gap-3 border-b border-line pb-3"><span className="h-2 w-2 rotate-45 bg-accent" />{x}</li>
                 ))}
               </ul>
-              <p className="mt-6 text-sm text-mute">We do not publish unverified claims about years of experience, certifications or customer numbers. Please ask the shop directly for any details you need.</p>
+              <p className="mt-6 rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-silver">
+                Backed by <strong className="text-accent">25+ years of workshop experience</strong> in car and diesel cylinder head repair, reconditioning, and sales in Gondal, Rajkot.
+              </p>
             </Reveal>
           </div>
         </div>

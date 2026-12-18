@@ -213,9 +213,9 @@ export function AdminPortal() {
     messages.filter((m) => m.status === "new").length;
 
   return (
-    <div className="mx-auto max-w-7xl px-5 pb-20 pt-28 sm:px-8">
+    <div className="mx-auto max-w-7xl px-4 pb-16 pt-24 sm:px-8 sm:pb-20 sm:pt-28">
       {/* Header Bar */}
-      <div className="glow-border mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-6">
+      <div className="glow-border mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-4 sm:p-6">
         <div>
           <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-accent">
             <span className="inline-flex items-center gap-1.5">
@@ -310,7 +310,7 @@ export function AdminPortal() {
       )}
 
       {/* Navigation Tabs */}
-      <nav aria-label="Admin sections" className="mb-8 flex flex-wrap gap-2">
+      <nav aria-label="Admin sections" className="mb-8 flex flex-nowrap gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -319,7 +319,7 @@ export function AdminPortal() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.15em] transition ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.15em] transition ${
                 active
                   ? "border-accent bg-accent text-ink"
                   : "border-line bg-card text-silver hover:border-accent"

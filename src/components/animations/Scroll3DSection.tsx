@@ -2,7 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { useReducedMotionPref } from "@/hooks/useMotion";
+import { useIsDesktop, useReducedMotionPref } from "@/hooks/useMotion";
 
 /**
  * Scroll-linked 3D circular wheel arc section wrapper.
@@ -20,19 +20,20 @@ export function Section3D({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotionPref();
+  const desktop = useIsDesktop(768);
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "center center", "end start"],
   });
 
-  const maxTilt = subtle ? 2.5 : 8.5;
-  const arcX = subtle ? 8 : 26;
-  const minScale = subtle ? 0.985 : 0.94;
+  const maxTilt = subtle ? 2 : desktop ? 8.5 : 4.5;
+  const arcX = !desktop ? 0 : subtle ? 8 : 26;
+  const minScale = subtle ? 0.985 : desktop ? 0.94 : 0.965;
   const rotateX = useTransform(scrollYProgress, [0, 0.5, 1], [-maxTilt, 0, maxTilt]);
-  const rotateY = useTransform(scrollYProgress, [0, 0.5, 1], [subtle ? 0 : 2.5, 0, subtle ? 0 : -2.5]);
+  const rotateY = useTransform(scrollYProgress, [0, 0.5, 1], [subtle || !desktop ? 0 : 2.5, 0, subtle || !desktop ? 0 : -2.5]);
   const x = useTransform(scrollYProgress, [0, 0.5, 1], [arcX, 0, -arcX]);
   const scale = useTransform(scrollYProgress, [0, 0.5, 1], [minScale, 1, minScale]);
-  const y = useTransform(scrollYProgress, [0, 0.5, 1], [subtle ? 12 : 28, 0, subtle ? -12 : -28]);
+  const y = useTransform(scrollYProgress, [0, 0.5, 1], [subtle ? 10 : desktop ? 28 : 16, 0, subtle ? -10 : desktop ? -28 : -16]);
 
   if (reduced) {
     return <div className={className}>{children}</div>;

@@ -1,13 +1,13 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Cog, Wrench, Tags, ScanSearch, PhoneCall, MapPin } from "lucide-react";
+import { Award, Cog, Tags, ScanSearch, PhoneCall, MapPin } from "lucide-react";
 import { SectionTitle } from "@/components/common/SectionTitle";
 import { Stagger, StaggerItem } from "@/components/common/Reveal";
 
 const items = [
-  { icon: Cog, title: "Car & Diesel Specialization", text: "Focused on car and diesel engine heads – the one component we concentrate on." },
-  { icon: Wrench, title: "Professional Repair Focus", text: "Repair and reconditioning work built around dependable workmanship." },
+  { icon: Award, title: "25+ Years Field Experience", text: "Over 25 years of hands-on experience in car and diesel engine head repair, machining, and restoration." },
+  { icon: Cog, title: "Car & Diesel Specialization", text: "Focused exclusively on car and diesel cylinder heads – precision workmanship backed by decades of expertise." },
   { icon: Tags, title: "Engine Head Sales", text: "Engine heads and related components available through the shop – enquire for current availability." },
   { icon: ScanSearch, title: "Inspection-Based Solutions", text: "Recommendations follow physical inspection, so you pay attention to what the head actually needs." },
   { icon: PhoneCall, title: "Customer Enquiries", text: "Ask by phone, WhatsApp or the online form – we respond to your enquiry directly." },

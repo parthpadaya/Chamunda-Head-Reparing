@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { gsap } from "gsap";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { MapPin, MessageCircle } from "lucide-react";
+import { Award, MapPin, MessageCircle } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { Particles } from "@/components/animations/BackgroundFX";
 import { useReducedMotionPref, useIsDesktop } from "@/hooks/useMotion";
@@ -60,7 +60,7 @@ export function Hero({ showScene = true }: { showScene?: boolean }) {
   };
 
   return (
-    <section ref={root} onMouseMove={onMove} className="relative flex min-h-[100svh] items-center overflow-hidden pb-24 pt-28 sm:pt-32" aria-label="Chamunda Head Reparing hero">
+    <section ref={root} onMouseMove={onMove} className="relative flex min-h-[100svh] items-center overflow-hidden pb-16 pt-24 sm:pb-24 sm:pt-32" aria-label="Chamunda Head Reparing hero">
       <div
         className={`absolute inset-0 ${
           showScene
@@ -81,24 +81,43 @@ export function Hero({ showScene = true }: { showScene?: boolean }) {
 
       <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-5 sm:px-8 lg:grid-cols-[1.05fr_1fr]">
         <div>
-          <p className="h-fade mb-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-accent">
-            <span className="h-px w-8 bg-accent" />
-            {hero.eyebrow}
-          </p>
-          <h1 className="font-display text-[2.5rem] font-bold uppercase leading-[0.98] sm:text-5xl xl:text-[4.25rem]">
+          <div className="h-fade mb-4 flex flex-wrap items-center gap-2 sm:mb-5 sm:gap-3">
+            <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-accent sm:gap-3 sm:text-xs sm:tracking-[0.35em]">
+              <span className="h-px w-6 bg-accent sm:w-8" />
+              {hero.eyebrow}
+            </p>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/60 bg-accent/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-accent2 shadow-[0_0_24px_-6px_rgba(255,106,0,0.65)] sm:px-3.5 sm:text-[11px] sm:tracking-[0.2em]">
+              <Award size={12} className="text-accent" /> 25+ Years Experience
+            </span>
+          </div>
+          <h1 className="font-display text-[2.25rem] font-bold uppercase leading-[0.98] sm:text-5xl xl:text-[4.25rem]">
             {[[hero.line1, "metal-text"], [hero.line2, "metal-text"], [hero.line3, "accent-text"]].map(([l, c], idx) => (
               <span key={idx} className="block overflow-hidden pb-[0.1em]">
                 <span className={`h-line block ${c}`}>{l}</span>
               </span>
             ))}
           </h1>
-          <p className="h-fade mt-5 max-w-xl text-base leading-relaxed text-mute sm:text-lg">
+          <p className="h-fade mt-4 max-w-xl text-sm leading-relaxed text-mute sm:mt-5 sm:text-lg">
             {hero.subtitle}
           </p>
-          <div className="h-fade mt-7 flex flex-wrap gap-3">
-            <Button href="/services" size="lg">Explore Our Services</Button>
-            <Button href="/products" variant="secondary" size="lg">Shop Engine Heads</Button>
-            <Button href={buildWaUrl(phone, WA_MESSAGES.general)} variant="whatsapp" size="lg">
+          <div className="h-fade mt-5 grid max-w-xl grid-cols-3 gap-2 rounded-lg border border-accent/30 bg-card/75 p-3 backdrop-blur sm:mt-6 sm:gap-3 sm:p-3.5">
+            <div className="border-r border-line pr-2">
+              <p className="font-display text-xl font-bold leading-none text-accent sm:text-3xl">25+</p>
+              <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-silver sm:text-[10px] sm:tracking-[0.16em]">Years Exp.</p>
+            </div>
+            <div className="border-r border-line pr-2">
+              <p className="font-display text-sm font-bold leading-none text-white sm:text-2xl">CAR &amp; DIESEL</p>
+              <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-mute sm:text-[10px] sm:tracking-[0.16em]">Engine Heads</p>
+            </div>
+            <div>
+              <p className="font-display text-sm font-bold leading-none text-white sm:text-2xl">GONDAL</p>
+              <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-mute sm:text-[10px] sm:tracking-[0.16em]">Workshop</p>
+            </div>
+          </div>
+          <div className="h-fade mt-6 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
+            <Button href="/services" size="md" className="w-full px-3 text-xs sm:w-auto sm:px-8 sm:py-4 sm:text-sm">Our Services</Button>
+            <Button href="/products" variant="secondary" size="md" className="w-full px-3 text-xs sm:w-auto sm:px-8 sm:py-4 sm:text-sm">Shop Heads</Button>
+            <Button href={buildWaUrl(phone, WA_MESSAGES.general)} variant="whatsapp" size="md" className="col-span-2 w-full sm:w-auto sm:px-8 sm:py-4 sm:text-sm">
               <MessageCircle size={16} /> Contact on WhatsApp
             </Button>
           </div>
@@ -117,7 +136,7 @@ export function Hero({ showScene = true }: { showScene?: boolean }) {
             </div>
             {labels.map((l) => (
               <div key={l.t} className={`h-label absolute ${l.c}`}>
-                <div className="float-y flex items-center gap-2 rounded-sm border border-accent/40 bg-ink/70 px-3 py-1.5 text-[10px] font-semibold tracking-[0.22em] text-silver backdrop-blur" style={{ animationDelay: `${l.d}s` }}>
+                <div className="float-y flex items-center gap-1.5 rounded-sm border border-accent/40 bg-ink/80 px-2 py-1 text-[8px] font-semibold tracking-[0.16em] text-silver backdrop-blur sm:gap-2 sm:px-3 sm:py-1.5 sm:text-[10px] sm:tracking-[0.22em]" style={{ animationDelay: `${l.d}s` }}>
                   <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-accent" />
                   {l.t}
                 </div>

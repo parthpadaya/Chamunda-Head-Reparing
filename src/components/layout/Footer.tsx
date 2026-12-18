@@ -24,10 +24,10 @@ export function Footer() {
   const mapDirections = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.mapQuery)}`;
 
   return (
-    <footer className="metal-bg relative z-10 mt-24 overflow-hidden border-t border-line">
+    <footer className="metal-bg relative z-10 mt-16 overflow-hidden border-t border-line sm:mt-24">
       <div className="grid-lines-fine absolute inset-0 opacity-60" aria-hidden="true" />
       <div className="streak top-0" aria-hidden="true" />
-      <div className="relative mx-auto max-w-7xl px-5 py-16 sm:px-8">
+      <div className="relative mx-auto max-w-7xl px-5 pb-24 pt-12 sm:px-8 sm:py-16">
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Logo />

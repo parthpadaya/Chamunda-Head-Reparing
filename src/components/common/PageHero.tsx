@@ -5,7 +5,7 @@ import { MaskText, Reveal } from "./Reveal";
 
 export function PageHero({ title, eyebrow, text, image, crumbs }: { title: string[]; eyebrow: string; text?: string; image?: string; crumbs: { label: string; href?: string }[] }) {
   return (
-    <section className="relative overflow-hidden border-b border-line pb-16 pt-36 sm:pt-44">
+    <section className="relative overflow-hidden border-b border-line pb-12 pt-28 sm:pb-16 sm:pt-44">
       {image && (
         <div className="absolute inset-0 -z-0">
           <Image src={image} alt="" fill priority sizes="100vw" className="object-cover opacity-30" />
@@ -15,8 +15,8 @@ export function PageHero({ title, eyebrow, text, image, crumbs }: { title: strin
       )}
       <div className="grid-lines absolute inset-0 opacity-60" aria-hidden="true" />
       <div className="streak top-1/2" aria-hidden="true" />
-      <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
-        <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-1 text-xs uppercase tracking-[0.2em] text-mute">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-8">
+        <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1 text-[11px] uppercase tracking-[0.18em] text-mute sm:mb-8 sm:text-xs sm:tracking-[0.2em]">
           <Link href="/" className="hover:text-accent">Home</Link>
           {crumbs.map((c) => (
             <span key={c.label} className="flex items-center gap-1">
@@ -26,17 +26,17 @@ export function PageHero({ title, eyebrow, text, image, crumbs }: { title: strin
           ))}
         </nav>
         <Reveal>
-          <p className="mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-accent">
-            <span className="h-px w-8 bg-accent" />
+          <p className="mb-3 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-accent sm:mb-4 sm:text-xs sm:tracking-[0.35em]">
+            <span className="h-px w-6 bg-accent sm:w-8" />
             {eyebrow}
           </p>
         </Reveal>
-        <h1 className="font-display max-w-4xl text-5xl font-bold uppercase leading-[0.98] sm:text-6xl lg:text-7xl">
+        <h1 className="font-display max-w-4xl text-4xl font-bold uppercase leading-[0.98] sm:text-6xl lg:text-7xl">
           <MaskText lines={title} />
         </h1>
         {text && (
           <Reveal delay={0.3}>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-mute">{text}</p>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-mute sm:mt-6 sm:text-lg">{text}</p>
           </Reveal>
         )}
       </div>
