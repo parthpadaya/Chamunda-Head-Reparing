@@ -2,6 +2,8 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { useNotifications } from "@/store/notifications";
+import { useSiteStore } from "@/store/site";
 
 export type UserRole = "customer" | "admin";
 
@@ -21,7 +23,7 @@ interface AuthResult {
 interface AuthState {
   user: AuthUser | null;
   hydrated: boolean;
-  login: (identifier: string, password: string) => Promise<AuthResult>;
+  login: (identifier: string, password: string, remember?: boolean) => Promise<AuthResult>;
   registerAccount: (data: {
     name: string;
     mobile: string;
@@ -42,8 +44,6 @@ export const DEMO_LOGIN = {
 
 export const DEMO_ADMIN = {
   identifier: "admin@chamundahead.in",
-  mobile: "9825035374",
-  password: "admin@123",
   name: "Chamunda Admin",
 };
 
@@ -53,12 +53,12 @@ export const useAuth = create<AuthState>()(
       user: null,
       hydrated: false,
 
-      login: async (identifier, password) => {
+      login: async (identifier, password, remember = true) => {
         try {
           const res = await fetch("/api/auth/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ identifier, password }),
+            body: JSON.stringify({ identifier, password, remember }),
           });
           const data = (await res.json()) as { ok?: boolean; user?: AuthUser; error?: string };
           if (!res.ok || !data.user) {
@@ -91,6 +91,8 @@ export const useAuth = create<AuthState>()(
 
       logout: async () => {
         set({ user: null });
+        useSiteStore.getState().clearPrivateData();
+        useNotifications.getState().clearPrivateNotifications();
         try {
           await fetch("/api/auth/logout", { method: "POST" });
         } catch {
@@ -103,18 +105,33 @@ export const useAuth = create<AuthState>()(
           const res = await fetch("/api/auth/me", { cache: "no-store" });
           if (!res.ok) return;
           const data = (await res.json()) as { user: AuthUser | null };
-          set({ user: data.user ?? null });
+          const nextUser = data.user ?? null;
+          set({ user: nextUser, hydrated: true });
+          if (!nextUser || nextUser.role !== "admin") {
+            useSiteStore.getState().clearPrivateData();
+          }
+          if (!nextUser) {
+            useNotifications.getState().clearPrivateNotifications();
+          }
         } catch {
           // Ignore offline error
         }
       },
     }),
     {
-      name: "chr-auth-demo",
-      storage: createJSONStorage(() => localStorage),
+      name: "chr-auth-session",
+      storage: createJSONStorage(() => sessionStorage),
       skipHydration: true,
-      partialize: (s) => ({ user: s.user }),
-      onRehydrateStorage: () => () => useAuth.setState({ hydrated: true }),
+      // Zero PII written to browser storage; live session is always fetched from HttpOnly cookie via /api/auth/me
+      partialize: () => ({}),
+      onRehydrateStorage: () => () => {
+        try {
+          localStorage.removeItem("chr-auth-demo");
+        } catch {
+          // Ignore storage access errors
+        }
+        useAuth.setState({ hydrated: true });
+      },
     },
   ),
 );

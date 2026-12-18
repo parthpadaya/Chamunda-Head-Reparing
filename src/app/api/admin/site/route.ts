@@ -1,3 +1,4 @@
+import { assertSameOrigin, noStoreJson } from "@/lib/security";
 import { getSessionUser } from "@/lib/server-auth";
 import { getFullAdminData, updateSiteData } from "@/lib/server-store";
 import { createDefaultSnapshot, type SiteDataSnapshot } from "@/lib/site-defaults";
@@ -7,23 +8,26 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const user = await getSessionUser();
   if (!user || user.role !== "admin") {
-    return Response.json({ error: "Admin authentication required" }, { status: 401 });
+    return noStoreJson({ error: "Admin authentication required" }, { status: 401 });
   }
   const site = await getFullAdminData();
-  return Response.json(site);
+  return noStoreJson(site);
 }
 
 export async function PATCH(req: Request) {
+  const csrfError = assertSameOrigin(req);
+  if (csrfError) return csrfError;
+
   const user = await getSessionUser();
   if (!user || user.role !== "admin") {
-    return Response.json({ error: "Admin authentication required" }, { status: 401 });
+    return noStoreJson({ error: "Admin authentication required" }, { status: 401 });
   }
 
   let body: Partial<SiteDataSnapshot> & { reset?: boolean };
   try {
     body = (await req.json()) as Partial<SiteDataSnapshot> & { reset?: boolean };
   } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    return noStoreJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   await updateSiteData((cur) => {
@@ -46,5 +50,5 @@ export async function PATCH(req: Request) {
   });
 
   const full = await getFullAdminData();
-  return Response.json(full);
+  return noStoreJson(full);
 }

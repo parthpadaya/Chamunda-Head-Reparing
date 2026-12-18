@@ -1,7 +1,8 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 
-export const SESSION_COOKIE = "chr_session";
+export const SESSION_COOKIE =
+  process.env.NODE_ENV === "production" ? "__Host-chr_session" : "chr_session";
 
 export interface SessionPayload {
   sub: string;
@@ -9,13 +10,30 @@ export interface SessionPayload {
   mobile: string;
   email?: string;
   role: "customer" | "admin";
+  iat: number;
+  jti: string;
   exp: number;
 }
 
-const getSecret = () =>
-  process.env.SESSION_SECRET ||
-  process.env.ADMIN_SECRET ||
-  "chamunda-head-reparing-local-session-key-v1";
+const EPHEMERAL_FALLBACK = crypto.randomBytes(32).toString("hex");
+let warnedMissingSecret = false;
+
+const getSecret = () => {
+  const configured = process.env.SESSION_SECRET || process.env.ADMIN_SECRET;
+  if (configured && configured.trim().length >= 16) {
+    return configured.trim();
+  }
+  if (process.env.NODE_ENV === "production") {
+    if (!warnedMissingSecret) {
+      warnedMissingSecret = true;
+      console.warn(
+        "[auth] SESSION_SECRET is missing or too short; using ephemeral CSPRNG session key."
+      );
+    }
+    return EPHEMERAL_FALLBACK;
+  }
+  return configured?.trim() || "chamunda-head-reparing-local-session-key-v1";
+};
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -24,18 +42,29 @@ export function hashPassword(password: string): string {
 }
 
 export function verifyPassword(password: string, stored: string): boolean {
+  if (!password || !stored || !stored.includes(":")) return false;
   const [salt, expected] = stored.split(":");
   if (!salt || !expected) return false;
-  const derived = crypto.scryptSync(password, salt, 64);
-  const expectedBuf = Buffer.from(expected, "hex");
-  if (derived.length !== expectedBuf.length) return false;
-  return crypto.timingSafeEqual(derived, expectedBuf);
+  try {
+    const derived = crypto.scryptSync(password, salt, 64);
+    const expectedBuf = Buffer.from(expected, "hex");
+    if (derived.length !== expectedBuf.length) return false;
+    return crypto.timingSafeEqual(derived, expectedBuf);
+  } catch {
+    return false;
+  }
 }
 
-export function createSessionToken(user: Omit<SessionPayload, "exp">, ttlDays = 14): string {
+export function createSessionToken(
+  user: Omit<SessionPayload, "exp" | "iat" | "jti">,
+  ttlDays = 14
+): string {
+  const now = Date.now();
   const payload: SessionPayload = {
     ...user,
-    exp: Date.now() + ttlDays * 24 * 60 * 60 * 1000,
+    iat: now,
+    jti: crypto.randomUUID(),
+    exp: now + ttlDays * 24 * 60 * 60 * 1000,
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = crypto.createHmac("sha256", getSecret()).update(encoded).digest("base64url");
@@ -55,7 +84,14 @@ export function verifySessionToken(token: string | undefined | null): SessionPay
   }
   try {
     const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as SessionPayload;
-    if (!parsed || typeof parsed.exp !== "number" || parsed.exp < Date.now()) {
+    if (
+      !parsed ||
+      typeof parsed.sub !== "string" ||
+      !parsed.sub ||
+      (parsed.role !== "customer" && parsed.role !== "admin") ||
+      typeof parsed.exp !== "number" ||
+      parsed.exp < Date.now()
+    ) {
       return null;
     }
     return parsed;

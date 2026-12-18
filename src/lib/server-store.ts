@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
@@ -24,6 +25,7 @@ import {
   type SiteDataSnapshot,
 } from "@/lib/site-defaults";
 import { hashPassword, verifyPassword } from "@/lib/server-auth";
+import { sanitizeText, verifySecretTimingSafe } from "@/lib/security";
 
 export interface ServerUserRecord {
   id: string;
@@ -112,7 +114,11 @@ export function summarizeDevice(ua?: string | null): string {
 }
 
 function defaultUsers(): ServerUserRecord[] {
-  const adminPassword = process.env.ADMIN_PASSWORD || "admin@123";
+  const adminPassword =
+    process.env.ADMIN_PASSWORD?.trim() ||
+    (process.env.NODE_ENV === "production"
+      ? crypto.randomBytes(24).toString("hex")
+      : "admin@123");
   return [
     {
       id: "usr-admin",
@@ -989,9 +995,29 @@ export async function authenticateServerUser(
   const adminUser = usersList.find((u) => u.role === "admin");
   if (
     adminUser &&
-    (key === "admin" || key === adminUser.email?.toLowerCase() || key === adminUser.mobile) &&
-    verifyPassword(password, adminUser.passwordHash)
+    (key === "admin" || key === adminUser.email?.toLowerCase() || key === adminUser.mobile)
   ) {
+    const envAdminPassword = process.env.ADMIN_PASSWORD?.trim();
+    const adminValid = envAdminPassword
+      ? verifySecretTimingSafe(password, envAdminPassword)
+      : verifyPassword(password, adminUser.passwordHash);
+
+    if (!adminValid) {
+      return { ok: false, error: "Invalid mobile, email, or password." };
+    }
+
+    if (envAdminPassword && !verifyPassword(envAdminPassword, adminUser.passwordHash)) {
+      const nextHash = hashPassword(envAdminPassword);
+      adminUser.passwordHash = nextHash;
+      if (db) {
+        try {
+          await db.update(appUsers).set({ passwordHash: nextHash }).where(eq(appUsers.id, adminUser.id));
+        } catch {
+          // Non-fatal; file fallback synced on next write if active
+        }
+      }
+    }
+
     await recordLoginActivity(adminUser, "login", userAgent);
     return { ok: true, user: adminUser };
   }
@@ -1003,7 +1029,7 @@ export async function authenticateServerUser(
   );
   if (customer) {
     if (!verifyPassword(password, customer.passwordHash)) {
-      return { ok: false, error: "Incorrect password for this account." };
+      return { ok: false, error: "Invalid mobile, email, or password." };
     }
     await recordLoginActivity(customer, "login", userAgent);
     return { ok: true, user: customer };
@@ -1011,7 +1037,7 @@ export async function authenticateServerUser(
 
   return {
     ok: false,
-    error: "Account not found. Create an account or use the demo credentials.",
+    error: "Invalid mobile, email, or password.",
   };
 }
 
@@ -1024,25 +1050,24 @@ export async function registerServerUser(
   },
   userAgent?: string | null,
 ): Promise<{ ok: true; user: ServerUserRecord } | { ok: false; error: string }> {
-  const mobile = input.mobile.trim();
-  const email = input.email?.trim().toLowerCase() || undefined;
+  const cleanName = sanitizeText(input.name);
+  const mobile = sanitizeText(input.mobile);
+  const email = input.email ? sanitizeText(input.email).toLowerCase() || undefined : undefined;
 
   if (db) {
     try {
       await ensurePgTables();
       const rows = await db.select().from(appUsers);
       const exists = rows.some(
-        (u) =>
-          u.role === "customer" &&
-          (u.mobile === mobile || (email && u.email?.toLowerCase() === email)),
+        (u) => u.mobile === mobile || (email && u.email?.toLowerCase() === email),
       );
       if (exists) {
         return { ok: false, error: "An account with this mobile or email already exists." };
       }
 
       const created: ServerUserRecord = {
-        id: `usr-${Date.now().toString(36)}`,
-        name: input.name.trim(),
+        id: `usr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        name: cleanName,
         mobile,
         email,
         role: "customer",
@@ -1072,17 +1097,15 @@ export async function registerServerUser(
 
   const env = await readFileEnvelope();
   const exists = env.users.some(
-    (u) =>
-      u.role === "customer" &&
-      (u.mobile === mobile || (email && u.email?.toLowerCase() === email)),
+    (u) => u.mobile === mobile || (email && u.email?.toLowerCase() === email),
   );
   if (exists) {
     return { ok: false, error: "An account with this mobile or email already exists." };
   }
 
   const created: ServerUserRecord = {
-    id: `usr-${Date.now().toString(36)}`,
-    name: input.name.trim(),
+    id: `usr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    name: cleanName,
     mobile,
     email,
     role: "customer",

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Eye, EyeOff, Loader2, Lock, ShieldCheck } from "lucide-react";
-import { DEMO_ADMIN, useAuth } from "@/store/auth";
+import { useAuth } from "@/store/auth";
 import { Field, inputCls } from "@/components/forms/Field";
 import { Button } from "@/components/common/Button";
 
@@ -67,9 +67,10 @@ export function AdminGate() {
           <Field label="Admin Email or Username" required htmlFor="adm-id">
             <input
               id="adm-id"
+              autoComplete="username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder={DEMO_ADMIN.identifier}
+              placeholder="admin@chamundahead.in"
               className={inputCls}
               required
             />
@@ -96,22 +97,11 @@ export function AdminGate() {
             </div>
           </Field>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-mute">
-            <span>
-              Demo: <code className="text-silver">{DEMO_ADMIN.identifier}</code> /{" "}
-              <code className="text-silver">{DEMO_ADMIN.password}</code>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-bg/60 px-3.5 py-2.5 text-xs text-mute">
+            <span className="flex items-center gap-2 text-silver">
+              <Lock size={13} className="text-accent" />
+              Admin credentials are verified server-side via encrypted HttpOnly sessions.
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                setIdentifier(DEMO_ADMIN.identifier);
-                setPassword(DEMO_ADMIN.password);
-                setError("");
-              }}
-              className="font-semibold uppercase tracking-wider text-accent hover:underline"
-            >
-              Fill Admin Demo
-            </button>
           </div>
 
           <Button type="submit" size="lg" className="w-full" disabled={submitting}>

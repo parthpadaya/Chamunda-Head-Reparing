@@ -1,19 +1,42 @@
 import { cookies } from "next/headers";
 import { registerApiSchema } from "@/lib/schemas";
+import {
+  assertSameOrigin,
+  checkRateLimit,
+  getClientIp,
+  noStoreJson,
+  rateLimitResponse,
+} from "@/lib/security";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/server-auth";
 import { registerServerUser } from "@/lib/server-store";
 
 export async function POST(req: Request) {
+  const csrfError = assertSameOrigin(req);
+  if (csrfError) return csrfError;
+
+  const ip = getClientIp(req);
+  const ipLimit = checkRateLimit({
+    key: `register-ip:${ip}`,
+    limit: 10,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (!ipLimit.allowed) {
+    return rateLimitResponse(
+      ipLimit.retryAfterSec,
+      `Too many registration attempts. Please try again in ${ipLimit.retryAfterSec}s.`,
+    );
+  }
+
   let raw: unknown;
   try {
     raw = await req.json();
   } catch {
-    return Response.json({ error: "Invalid request" }, { status: 400 });
+    return noStoreJson({ error: "Invalid request" }, { status: 400 });
   }
 
   const parsed = registerApiSchema.safeParse(raw);
   if (!parsed.success) {
-    return Response.json(
+    return noStoreJson(
       { error: parsed.error.issues[0]?.message ?? "Validation failed" },
       { status: 400 },
     );
@@ -30,7 +53,7 @@ export async function POST(req: Request) {
   );
 
   if (!res.ok) {
-    return Response.json({ error: res.error }, { status: 409 });
+    return noStoreJson({ error: res.error }, { status: 409 });
   }
 
   const token = createSessionToken({
@@ -47,10 +70,11 @@ export async function POST(req: Request) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
+    priority: "high",
     maxAge: 60 * 60 * 24 * 14,
   });
 
-  return Response.json({
+  return noStoreJson({
     ok: true,
     user: {
       name: res.user.name,

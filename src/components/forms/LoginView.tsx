@@ -29,7 +29,7 @@ import {
   type LoginValues,
   type RegisterValues,
 } from "@/lib/schemas";
-import { DEMO_ADMIN, DEMO_LOGIN, useAuth } from "@/store/auth";
+import { DEMO_LOGIN, useAuth } from "@/store/auth";
 import { useShop } from "@/store/shop";
 import {
   buildWaUrl,
@@ -113,7 +113,7 @@ export function LoginView() {
     setAuthError("");
     setSubmitting(true);
     try {
-      const res = await login(values.identifier, values.password);
+      const res = await login(values.identifier, values.password, values.remember);
       if (!res.ok) {
         setAuthError(res.error ?? "Unable to sign in.");
       }
@@ -145,12 +145,6 @@ export function LoginView() {
     setAuthError("");
     loginForm.setValue("identifier", DEMO_LOGIN.identifier, { shouldValidate: true });
     loginForm.setValue("password", DEMO_LOGIN.password, { shouldValidate: true });
-  };
-
-  const fillAdminDemo = () => {
-    setAuthError("");
-    loginForm.setValue("identifier", DEMO_ADMIN.identifier, { shouldValidate: true });
-    loginForm.setValue("password", DEMO_ADMIN.password, { shouldValidate: true });
   };
 
   if (user) {
@@ -391,7 +385,7 @@ export function LoginView() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-2xl font-bold uppercase">Customer &amp; Admin Sign In</h2>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={fillDemo}
@@ -399,13 +393,12 @@ export function LoginView() {
                   >
                     Demo Customer
                   </button>
-                  <button
-                    type="button"
-                    onClick={fillAdminDemo}
+                  <Link
+                    href="/admin"
                     className="text-xs font-semibold uppercase tracking-[0.16em] text-silver hover:text-accent hover:underline"
                   >
-                    Demo Admin
-                  </button>
+                    Admin Portal →
+                  </Link>
                 </div>
               </div>
 
@@ -544,7 +537,7 @@ export function LoginView() {
                       id="reg-pass"
                       type={showPass ? "text" : "password"}
                       autoComplete="new-password"
-                      placeholder="Minimum 6 characters"
+                      placeholder="Min 8 chars (letters + numbers)"
                       className={`${inputCls} pr-12`}
                       {...registerForm.register("password")}
                     />

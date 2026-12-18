@@ -34,7 +34,7 @@ export function VisitSection({ heading = true }: { heading?: boolean }) {
           </div>
         </Reveal>
         <Reveal delay={0.15} className="glow-border overflow-hidden rounded-xl bg-card">
-          <iframe title={`Map showing ${business.name}`} src={mapEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-[360px] w-full border-0 grayscale invert-[0.92] contrast-[0.9] hue-rotate-180 lg:h-full lg:min-h-[420px]" />
+          <iframe title={`Map showing ${business.name}`} src={mapEmbed} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" className="h-[360px] w-full border-0 grayscale invert-[0.92] contrast-[0.9] hue-rotate-180 lg:h-full lg:min-h-[420px]" />
         </Reveal>
       </div>
     </section>

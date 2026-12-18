@@ -24,6 +24,7 @@ interface NotificationState {
   dismissToast: (id: string) => void;
   markRead: (id: string) => void;
   markAllRead: () => void;
+  clearPrivateNotifications: () => void;
 }
 
 const MAX_STORED_IDS = 120;
@@ -139,6 +140,12 @@ export const useNotifications = create<NotificationState>()(
           const merged = Array.from(new Set([...allIds, ...s.readIds])).slice(0, MAX_STORED_IDS);
           return { readIds: merged };
         }),
+
+      clearPrivateNotifications: () =>
+        set((s) => ({
+          items: s.items.filter((n) => n.audience === "public"),
+          toasts: [],
+        })),
     }),
     {
       name: "chr-notifications-v1",

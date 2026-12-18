@@ -1,3 +1,4 @@
+import { noStoreJson } from "@/lib/security";
 import { getSessionUser } from "@/lib/server-auth";
 import { getFullSiteData } from "@/lib/server-store";
 
@@ -6,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const session = await getSessionUser();
   if (!session) {
-    return Response.json({ error: "Not signed in" }, { status: 401 });
+    return noStoreJson({ error: "Not signed in" }, { status: 401 });
   }
 
   const site = await getFullSiteData();
@@ -15,5 +16,5 @@ export async function GET() {
   const refs = new Set(enquiries.map((e) => e.reference.toUpperCase()));
   const tracking = site.tracking.filter((t) => refs.has(t.reference.toUpperCase()));
 
-  return Response.json({ orders, enquiries, tracking });
+  return noStoreJson({ orders, enquiries, tracking });
 }

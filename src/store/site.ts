@@ -92,6 +92,7 @@ interface SiteState extends SiteDataSnapshot {
   updateHero: (patch: Partial<HeroSettings>) => void;
   // Backup / Reset
   importSnapshot: (json: string) => { ok: boolean; error?: string };
+  clearPrivateData: () => void;
   resetAll: () => void;
 }
 
@@ -486,6 +487,15 @@ export const useSiteStore = create<SiteState>()(
         }
       },
 
+      clearPrivateData: () =>
+        set({
+          enquiries: [],
+          messages: [],
+          orders: [],
+          users: [],
+          loginEvents: [],
+        }),
+
       resetAll: () => {
         set({ ...createDefaultSnapshot() });
         void pushAdminPatch({ reset: true });
@@ -502,13 +512,18 @@ export const useSiteStore = create<SiteState>()(
         beforeAfter: s.beforeAfter,
         reviews: s.reviews,
         tracking: s.tracking,
-        enquiries: s.enquiries,
-        messages: s.messages,
-        orders: s.orders,
         business: s.business,
         hero: s.hero,
       }),
-      onRehydrateStorage: () => () => useSiteStore.setState({ hydrated: true }),
+      onRehydrateStorage: () => () =>
+        useSiteStore.setState({
+          hydrated: true,
+          enquiries: [],
+          messages: [],
+          orders: [],
+          users: [],
+          loginEvents: [],
+        }),
     },
   ),
 );
