@@ -7,7 +7,9 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useRecent, useShop } from "@/store/shop";
 import { useAuth } from "@/store/auth";
+import { useNotifications } from "@/store/notifications";
 import { useSiteStore } from "@/store/site";
+import { NotificationToasts } from "@/components/common/NotificationToasts";
 
 declare global {
   interface Window {
@@ -23,6 +25,7 @@ export function Providers({ children }: { children: ReactNode }) {
     void useShop.persist.rehydrate();
     void useRecent.persist.rehydrate();
     void useAuth.persist.rehydrate();
+    void useNotifications.persist.rehydrate();
     void useSiteStore.persist.rehydrate();
     void useSiteStore.getState().syncFromServer();
     void useAuth.getState().refreshSession();
@@ -50,5 +53,10 @@ export function Providers({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [pathname]);
 
-  return <>{children}</>;
+  return (
+    <>
+      <NotificationToasts />
+      {children}
+    </>
+  );
 }

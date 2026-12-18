@@ -9,11 +9,13 @@ import {
   customerOrders,
   loginEvents,
   repairEnquiries,
+  siteNotifications,
   siteStoreState,
 } from "@/db/schema";
 import {
   createDefaultSnapshot,
   type AdminSiteSnapshot,
+  type AppNotification,
   type ContactMessageRecord,
   type LoginEventRecord,
   type OrderRecord,
@@ -39,6 +41,7 @@ interface PersistedEnvelope {
   site: SiteDataSnapshot;
   users: ServerUserRecord[];
   loginEvents: LoginEventRecord[];
+  notifications: AppNotification[];
 }
 
 export interface AdminRealtimeEvent {
@@ -139,6 +142,7 @@ function createInitialEnvelope(): PersistedEnvelope {
     site: createDefaultSnapshot(),
     users: defaultUsers(),
     loginEvents: [],
+    notifications: [],
   };
 }
 
@@ -164,6 +168,7 @@ function mergeWithDefaults(raw: Partial<PersistedEnvelope>): PersistedEnvelope {
         ? raw.users.map((u) => ({ ...u, loginCount: u.loginCount ?? 0 }))
         : defaultUsers(),
     loginEvents: Array.isArray(raw.loginEvents) ? raw.loginEvents : [],
+    notifications: Array.isArray(raw.notifications) ? raw.notifications : [],
   };
 }
 
@@ -204,6 +209,7 @@ async function ensurePgTables(): Promise<boolean> {
       reference TEXT NOT NULL,
       name TEXT NOT NULL,
       mobile TEXT NOT NULL,
+      address TEXT,
       fulfillment TEXT NOT NULL,
       notes TEXT,
       items JSONB NOT NULL,
@@ -211,6 +217,7 @@ async function ensurePgTables(): Promise<boolean> {
       status TEXT NOT NULL DEFAULT 'new',
       created_at TEXT NOT NULL
     );
+    ALTER TABLE customer_orders ADD COLUMN IF NOT EXISTS address TEXT;
     CREATE TABLE IF NOT EXISTS repair_enquiries (
       id TEXT PRIMARY KEY,
       reference TEXT NOT NULL,
@@ -224,6 +231,16 @@ async function ensurePgTables(): Promise<boolean> {
       mobile TEXT NOT NULL,
       message TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'new',
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS site_notifications (
+      id TEXT PRIMARY KEY,
+      audience TEXT NOT NULL,
+      target_mobile TEXT,
+      category TEXT NOT NULL,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      href TEXT,
       created_at TEXT NOT NULL
     );
   `);
@@ -329,6 +346,7 @@ async function readPgSiteSnapshot(): Promise<SiteDataSnapshot> {
       reference: r.reference,
       name: r.name,
       mobile: r.mobile,
+      address: r.address ?? undefined,
       fulfillment: r.fulfillment as OrderRecord["fulfillment"],
       notes: r.notes ?? undefined,
       items: r.items as OrderRecord["items"],
@@ -457,7 +475,200 @@ export async function getFullAdminData(): Promise<AdminSiteSnapshot> {
   };
 }
 
+type NewNotificationInput = Omit<AppNotification, "id" | "createdAt">;
+
+export async function createNotifications(entries: NewNotificationInput[]): Promise<void> {
+  if (entries.length === 0) return;
+  const now = Date.now();
+  const rows: AppNotification[] = entries.map((e, idx) => ({
+    ...e,
+    id: `ntf-${(now + idx).toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: new Date(now + idx).toISOString(),
+  }));
+
+  if (db) {
+    try {
+      await ensurePgTables();
+      await db.insert(siteNotifications).values(
+        rows.map((r) => ({
+          id: r.id,
+          audience: r.audience,
+          targetMobile: r.targetMobile ?? null,
+          category: r.category,
+          title: r.title,
+          message: r.message,
+          href: r.href ?? null,
+          createdAt: r.createdAt,
+        })),
+      );
+      return;
+    } catch (err) {
+      console.error("[db] createNotifications PostgreSQL insert failed:", err);
+    }
+  }
+
+  const env = await readFileEnvelope();
+  await writeFileEnvelope({
+    ...env,
+    notifications: [...rows, ...env.notifications].slice(0, 150),
+  });
+}
+
+export async function getNotificationsForSession(
+  session: { role: "customer" | "admin"; mobile: string } | null,
+): Promise<AppNotification[]> {
+  let all: AppNotification[] = [];
+
+  if (db) {
+    try {
+      await ensurePgTables();
+      const rows = await db
+        .select()
+        .from(siteNotifications)
+        .orderBy(desc(siteNotifications.createdAt))
+        .limit(60);
+      all = rows.map((r) => ({
+        id: r.id,
+        audience: (r.audience as AppNotification["audience"]) || "public",
+        targetMobile: r.targetMobile ?? undefined,
+        category: (r.category as AppNotification["category"]) || "system",
+        title: r.title,
+        message: r.message,
+        href: r.href ?? undefined,
+        createdAt: r.createdAt,
+      }));
+    } catch (err) {
+      console.error("[db] getNotificationsForSession PostgreSQL query failed:", err);
+      all = (await readFileEnvelope()).notifications;
+    }
+  } else {
+    all = (await readFileEnvelope()).notifications;
+  }
+
+  return all
+    .filter((n) => {
+      if (n.audience === "public") return true;
+      if (!session) return false;
+      if (session.role === "admin" && n.audience === "admin") return true;
+      if (n.audience === "customer" && n.targetMobile === session.mobile) return true;
+      return false;
+    })
+    .slice(0, 30);
+}
+
+function buildDiffNotifications(
+  prev: SiteDataSnapshot,
+  next: SiteDataSnapshot,
+): NewNotificationInput[] {
+  const out: NewNotificationInput[] = [];
+
+  const prevProdIds = new Set(prev.products.map((p) => p.id));
+  const addedProducts = next.products.filter((p) => !prevProdIds.has(p.id)).slice(0, 3);
+  for (const p of addedProducts) {
+    out.push({
+      audience: "public",
+      category: "product",
+      title: "New Product Added",
+      message: `${p.name} (${p.brand} ${p.model}) is now available.`,
+      href: `/products/${p.slug}`,
+    });
+  }
+
+  const prevServiceSlugs = new Set(prev.services.map((s) => s.slug));
+  const addedServices = next.services.filter((s) => !prevServiceSlugs.has(s.slug)).slice(0, 3);
+  for (const s of addedServices) {
+    out.push({
+      audience: "public",
+      category: "service",
+      title: "New Service Added",
+      message: s.title,
+      href: `/services/${s.slug}`,
+    });
+  }
+
+  const prevGalleryIds = new Set(prev.gallery.map((g) => g.id));
+  const addedGallery = next.gallery.filter((g) => !prevGalleryIds.has(g.id)).slice(0, 3);
+  for (const g of addedGallery) {
+    out.push({
+      audience: "public",
+      category: "gallery",
+      title: "New Work Added",
+      message: `${g.title} (${g.category})`,
+      href: "/our-work",
+    });
+  }
+
+  if (next.reviews.length > prev.reviews.length && next.reviews[0]) {
+    const r = next.reviews[0];
+    out.push({
+      audience: "public",
+      category: "review",
+      title: "New Customer Review Added",
+      message: `${r.name} — ${r.vehicle}`,
+      href: "/",
+    });
+  }
+
+  if (next.orders !== prev.orders) {
+    const prevOrders = new Map(prev.orders.map((o) => [o.id, o]));
+    for (const ord of next.orders) {
+      const old = prevOrders.get(ord.id);
+      if (old && old.status !== ord.status) {
+        out.push({
+          audience: "customer",
+          targetMobile: ord.mobile,
+          category: "order",
+          title: `Order ${ord.reference} Updated`,
+          message: `Your order status is now "${ord.status}".`,
+          href: "/login",
+        });
+      }
+    }
+  }
+
+  if (next.tracking !== prev.tracking) {
+    const prevTracking = new Map(prev.tracking.map((t) => [t.reference.toUpperCase(), t]));
+    const enquiriesByRef = new Map(next.enquiries.map((e) => [e.reference.toUpperCase(), e]));
+    for (const t of next.tracking) {
+      const key = t.reference.toUpperCase();
+      const old = prevTracking.get(key);
+      if (!old || old.stage !== t.stage || old.updated !== t.updated) {
+        const matched = enquiriesByRef.get(key);
+        if (matched) {
+          out.push({
+            audience: "customer",
+            targetMobile: matched.mobile,
+            category: "tracking",
+            title: `Repair ${t.reference} Progress`,
+            message: `${t.vehicle}: ${t.updated}`,
+            href: `/repair-tracking?ref=${encodeURIComponent(t.reference)}`,
+          });
+        }
+      }
+    }
+  }
+
+  return out;
+}
+
 export async function createOrderRecord(order: OrderRecord): Promise<void> {
+  const orderNotifs: NewNotificationInput[] = [
+    {
+      audience: "admin",
+      category: "order",
+      title: `New Purchase Order ${order.reference}`,
+      message: `${order.name} (+91 ${order.mobile}) · ${order.items.length} item(s)${order.address ? ` · ${order.address}` : ""}`,
+      href: "/admin?tab=enquiries",
+    },
+    {
+      audience: "customer",
+      targetMobile: order.mobile,
+      category: "order",
+      title: `Order Request ${order.reference} Sent`,
+      message: `Your purchase request for ${order.items.length} item(s) has been received by Chamunda Head Reparing.`,
+      href: "/login",
+    },
+  ];
   if (db) {
     try {
       await ensurePgTables();
@@ -466,6 +677,7 @@ export async function createOrderRecord(order: OrderRecord): Promise<void> {
         reference: order.reference,
         name: order.name,
         mobile: order.mobile,
+        address: order.address ?? null,
         fulfillment: order.fulfillment,
         notes: order.notes ?? null,
         items: order.items,
@@ -473,6 +685,7 @@ export async function createOrderRecord(order: OrderRecord): Promise<void> {
         status: order.status,
         createdAt: order.createdAt,
       });
+      await createNotifications(orderNotifs);
       emitAdminEvent("order", `New order ${order.reference} from ${order.name} (+91 ${order.mobile})`);
       return;
     } catch (err) {
@@ -484,10 +697,28 @@ export async function createOrderRecord(order: OrderRecord): Promise<void> {
     ...env,
     site: { ...env.site, orders: [order, ...env.site.orders] },
   });
+  await createNotifications(orderNotifs);
   emitAdminEvent("order", `New order ${order.reference} from ${order.name} (+91 ${order.mobile})`);
 }
 
 export async function createEnquiryRecord(enq: RepairEnquiryRecord): Promise<void> {
+  const enqNotifs: NewNotificationInput[] = [
+    {
+      audience: "admin",
+      category: "enquiry",
+      title: `New Repair Request ${enq.reference}`,
+      message: `${enq.name} (+91 ${enq.mobile}) · ${enq.brand} ${enq.model} (${enq.service})`,
+      href: "/admin?tab=enquiries",
+    },
+    {
+      audience: "customer",
+      targetMobile: enq.mobile,
+      category: "enquiry",
+      title: `Repair Enquiry ${enq.reference} Sent`,
+      message: `Your ${enq.brand} ${enq.model} (${enq.service}) enquiry is waiting for workshop review.`,
+      href: "/login",
+    },
+  ];
   if (db) {
     try {
       await ensurePgTables();
@@ -498,6 +729,7 @@ export async function createEnquiryRecord(enq: RepairEnquiryRecord): Promise<voi
         status: enq.status,
         createdAt: enq.createdAt,
       });
+      await createNotifications(enqNotifs);
       emitAdminEvent("enquiry", `New repair enquiry ${enq.reference} from ${enq.name} (${enq.brand} ${enq.model})`);
       return;
     } catch (err) {
@@ -509,10 +741,20 @@ export async function createEnquiryRecord(enq: RepairEnquiryRecord): Promise<voi
     ...env,
     site: { ...env.site, enquiries: [enq, ...env.site.enquiries] },
   });
+  await createNotifications(enqNotifs);
   emitAdminEvent("enquiry", `New repair enquiry ${enq.reference} from ${enq.name} (${enq.brand} ${enq.model})`);
 }
 
 export async function createMessageRecord(msg: ContactMessageRecord): Promise<void> {
+  const msgNotifs: NewNotificationInput[] = [
+    {
+      audience: "admin",
+      category: "message",
+      title: "New Contact Request",
+      message: `${msg.name} (+91 ${msg.mobile}): ${msg.message.slice(0, 80)}`,
+      href: "/admin?tab=enquiries",
+    },
+  ];
   if (db) {
     try {
       await ensurePgTables();
@@ -524,6 +766,7 @@ export async function createMessageRecord(msg: ContactMessageRecord): Promise<vo
         status: msg.status,
         createdAt: msg.createdAt,
       });
+      await createNotifications(msgNotifs);
       emitAdminEvent("message", `New contact message from ${msg.name} (+91 ${msg.mobile})`);
       return;
     } catch (err) {
@@ -535,6 +778,7 @@ export async function createMessageRecord(msg: ContactMessageRecord): Promise<vo
     ...env,
     site: { ...env.site, messages: [msg, ...env.site.messages] },
   });
+  await createNotifications(msgNotifs);
   emitAdminEvent("message", `New contact message from ${msg.name} (+91 ${msg.mobile})`);
 }
 
@@ -567,6 +811,7 @@ export async function updateSiteData(
                 reference: o.reference,
                 name: o.name,
                 mobile: o.mobile,
+                address: o.address ?? null,
                 fulfillment: o.fulfillment,
                 notes: o.notes ?? null,
                 items: o.items,
@@ -610,6 +855,7 @@ export async function updateSiteData(
         }
       });
 
+      await createNotifications(buildDiffNotifications(current, nextSite));
       emitAdminEvent("site-update", "Site settings updated by admin");
       return nextSite;
     } catch (err) {
@@ -620,6 +866,7 @@ export async function updateSiteData(
   const env = await readFileEnvelope();
   const nextSite = updater(env.site);
   await writeFileEnvelope({ ...env, site: nextSite });
+  await createNotifications(buildDiffNotifications(env.site, nextSite));
   emitAdminEvent("site-update", "Site settings updated by admin");
   return nextSite;
 }
@@ -661,6 +908,17 @@ async function recordLoginActivity(
         device: ev.device,
         createdAt: ev.createdAt,
       });
+      if (user.role === "customer") {
+        await createNotifications([
+          {
+            audience: "admin",
+            category: "login",
+            title: eventType === "register" ? "New User Registered" : "Customer Signed In",
+            message: `${user.name} (+91 ${user.mobile}) · ${device}`,
+            href: "/admin?tab=users",
+          },
+        ]);
+      }
       emitAdminEvent(
         eventType === "register" ? "user-register" : "user-login",
         `${eventType === "register" ? "New user registered" : "User signed in"}: ${user.name} (+91 ${user.mobile})`,
@@ -680,6 +938,17 @@ async function recordLoginActivity(
     users: nextUsers,
     loginEvents: [ev, ...env.loginEvents].slice(0, 150),
   });
+  if (user.role === "customer") {
+    await createNotifications([
+      {
+        audience: "admin",
+        category: "login",
+        title: eventType === "register" ? "New User Registered" : "Customer Signed In",
+        message: `${user.name} (+91 ${user.mobile}) · ${device}`,
+        href: "/admin?tab=users",
+      },
+    ]);
+  }
   emitAdminEvent(
     eventType === "register" ? "user-register" : "user-login",
     `${eventType === "register" ? "New user registered" : "User signed in"}: ${user.name} (+91 ${user.mobile})`,

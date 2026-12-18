@@ -60,6 +60,7 @@ export interface OrderRecord {
   reference: string;
   name: string;
   mobile: string;
+  address?: string;
   fulfillment: "workshop-pickup" | "delivery-enquiry";
   notes?: string;
   items: OrderItemLine[];
@@ -88,6 +89,27 @@ export interface LoginEventRecord {
   role: "customer" | "admin";
   eventType: "login" | "register";
   device: string;
+  createdAt: string;
+}
+
+export interface AppNotification {
+  id: string;
+  audience: "public" | "admin" | "customer";
+  targetMobile?: string;
+  category:
+    | "order"
+    | "enquiry"
+    | "message"
+    | "login"
+    | "product"
+    | "service"
+    | "gallery"
+    | "review"
+    | "tracking"
+    | "system";
+  title: string;
+  message: string;
+  href?: string;
   createdAt: string;
 }
 

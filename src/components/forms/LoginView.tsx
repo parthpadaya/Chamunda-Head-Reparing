@@ -273,6 +273,9 @@ export function LoginView() {
                     <p className="mt-1 text-xs text-mute">
                       {ord.items.map((i) => `${i.name} ×${i.qty}`).join(", ")}
                     </p>
+                    {ord.address && (
+                      <p className="mt-1 text-xs text-mute">Address: {ord.address}</p>
+                    )}
                     <p className="mt-1 text-xs text-silver">
                       Total: ₹{ord.subtotal.toLocaleString("en-IN")} · {ord.fulfillment === "workshop-pickup" ? "Workshop Pickup" : "Delivery Enquiry"}
                     </p>

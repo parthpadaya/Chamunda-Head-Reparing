@@ -22,6 +22,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useAuth } from "@/store/auth";
+import { useNotifications } from "@/store/notifications";
 import { useSiteStore } from "@/store/site";
 import { AdminGate } from "./AdminGate";
 import { AdminProductsTab } from "./AdminProductsTab";
@@ -83,9 +84,24 @@ export function AdminPortal() {
   const importRef = useRef<HTMLInputElement>(null);
   const prevCountsRef = useRef<{ orders: number; enquiries: number; logins: number } | null>(null);
 
-  // Verify cookie session with server on mount so stale localStorage admin sessions cannot hide 401s
+  // Verify cookie session with server on mount and honor ?tab= navigation from notifications
   useEffect(() => {
     void refreshSession();
+    const applyFromSearch = (searchStr: string) => {
+      const qTab = new URLSearchParams(searchStr).get("tab") as TabId | null;
+      if (qTab && TABS.some((t) => t.id === qTab)) {
+        setTab(qTab);
+      }
+    };
+    applyFromSearch(window.location.search);
+    const onNav = (e: Event) => {
+      const href = (e as CustomEvent<string>).detail;
+      if (typeof href === "string" && href.startsWith("/admin?")) {
+        applyFromSearch(href.slice("/admin".length));
+      }
+    };
+    window.addEventListener("chr-navigate-href", onNav);
+    return () => window.removeEventListener("chr-navigate-href", onNav);
   }, [refreshSession]);
 
   // Real-time sync: SSE stream + 3-second polling fallback for multi-instance serverless
@@ -114,6 +130,7 @@ export function AdminPortal() {
           // Ignore malformed event
         }
         void runSync();
+        void useNotifications.getState().syncNotifications();
       });
     } catch {
       // EventSource unsupported

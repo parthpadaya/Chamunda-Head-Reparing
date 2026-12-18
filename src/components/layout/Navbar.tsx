@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Heart, MessageCircle, Search, Shield, ShoppingCart, User, UserCheck, X, Menu, ArrowRight } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
+import { NotificationBell } from "@/components/common/NotificationBell";
 import { Button } from "@/components/common/Button";
 import { NAV, WA_MESSAGES } from "@/data/business";
 import { searchProducts } from "@/data/products";
@@ -124,6 +125,7 @@ export function Navbar() {
                 )}
               </AnimatePresence>
             </Link>
+            <NotificationBell />
             {user?.role === "admin" && (
               <Link href="/admin" aria-label="Admin panel" title="Admin Control Panel" className={`relative rounded-full p-2.5 transition hover:bg-white/5 hover:text-accent ${isActive("/admin") ? "text-accent" : "text-silver"}`}>
                 <Shield size={19} />

@@ -12,6 +12,7 @@ import { BRANDS, REPAIR_SERVICES, YEARS, getBrandsForCategory, getModelsForBrand
 import { WA_MESSAGES, waLink } from "@/data/business";
 import { Field, inputCls } from "./Field";
 import { Button } from "@/components/common/Button";
+import { useNotifications } from "@/store/notifications";
 
 const steps = ["Customer", "Vehicle", "Repair", "Confirm"];
 const stepFields: (keyof RepairFormValues)[][] = [
@@ -91,6 +92,13 @@ export function RepairForm() {
     try {
       const res = await submitRepairEnquiry(v, files);
       setDone(res.reference);
+      useNotifications.getState().pushToast({
+        category: "enquiry",
+        title: `Enquiry ${res.reference} Sent`,
+        message: `Your ${v.brand} ${v.model} repair request was sent to the workshop admin.`,
+        href: "/repair-tracking",
+      });
+      void useNotifications.getState().syncNotifications();
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Failed to submit repair request.");
     } finally {

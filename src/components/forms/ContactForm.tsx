@@ -7,6 +7,7 @@ import { CheckCircle2, MessageCircle } from "lucide-react";
 import { contactSchema, type ContactValues } from "@/lib/schemas";
 import { Field, inputCls } from "./Field";
 import { Button } from "@/components/common/Button";
+import { useNotifications } from "@/store/notifications";
 import { buildWaUrl, useSiteStore } from "@/store/site";
 
 export function ContactForm() {
@@ -34,6 +35,12 @@ export function ContactForm() {
       }
       addMessage(v);
       setSent(v);
+      useNotifications.getState().pushToast({
+        category: "message",
+        title: "Message Sent",
+        message: "Your message has been delivered to the workshop admin.",
+      });
+      void useNotifications.getState().syncNotifications();
     } catch {
       setSubmitError("Network error. Please try again or contact us on WhatsApp.");
     }

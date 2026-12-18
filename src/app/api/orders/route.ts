@@ -59,6 +59,7 @@ export async function POST(req: Request) {
     reference,
     name: parsed.data.name,
     mobile: parsed.data.mobile,
+    address: parsed.data.address,
     fulfillment: parsed.data.fulfillment,
     notes: parsed.data.notes || undefined,
     items: orderItems,

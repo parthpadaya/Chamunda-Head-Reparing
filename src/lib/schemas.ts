@@ -67,6 +67,7 @@ export const registerApiSchema = z.object({
 export const orderSchema = z.object({
   name: z.string().trim().min(2, "Please enter your full name"),
   mobile: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number"),
+  address: z.string().trim().min(5, "Please enter your full address").max(300, "Address must be under 300 characters"),
   fulfillment: z.enum(["workshop-pickup", "delivery-enquiry"]),
   notes: z.string().trim().max(500, "Notes must be under 500 characters").optional(),
 });

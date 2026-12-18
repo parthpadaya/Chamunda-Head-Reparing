@@ -35,6 +35,7 @@ export const customerOrders = pgTable("customer_orders", {
   reference: text("reference").notNull(),
   name: text("name").notNull(),
   mobile: text("mobile").notNull(),
+  address: text("address"),
   fulfillment: text("fulfillment").notNull(),
   notes: text("notes"),
   items: jsonb("items").notNull(),
@@ -57,5 +58,16 @@ export const contactMessages = pgTable("contact_messages", {
   mobile: text("mobile").notNull(),
   message: text("message").notNull(),
   status: text("status").notNull().default("new"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const siteNotifications = pgTable("site_notifications", {
+  id: text("id").primaryKey(),
+  audience: text("audience").notNull(),
+  targetMobile: text("target_mobile"),
+  category: text("category").notNull(),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  href: text("href"),
   createdAt: text("created_at").notNull(),
 });

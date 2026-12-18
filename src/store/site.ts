@@ -24,6 +24,7 @@ import {
 } from "@/lib/site-defaults";
 import type { GalleryItem, Product, Service, TrackingRecord } from "@/types";
 import type { ContactValues, RepairFormValues } from "@/lib/schemas";
+import { useNotifications } from "@/store/notifications";
 
 export {
   AVAILABLE_IMAGES,
@@ -210,12 +211,23 @@ export const useSiteStore = create<SiteState>()(
         };
         const products = [created, ...get().products];
         set({ products });
-        void pushAdminPatch({ products });
+        useNotifications.getState().pushToast({
+          category: "product",
+          title: "New Product Added",
+          message: `${created.name} added & users notified.`,
+          href: `/products/${created.slug}`,
+        });
+        void pushAdminPatch({ products }).then(() => useNotifications.getState().syncNotifications());
         return created;
       },
       updateProduct: (id, patch) => {
         const products = get().products.map((p) => (p.id === id ? { ...p, ...patch } : p));
         set({ products });
+        useNotifications.getState().pushToast({
+          category: "product",
+          title: "Product Updated",
+          message: "Product catalog changes saved to server.",
+        });
         void pushAdminPatch({ products });
       },
       deleteProduct: (id) => {
@@ -227,7 +239,13 @@ export const useSiteStore = create<SiteState>()(
       addService: (srv) => {
         const services = [srv, ...get().services];
         set({ services });
-        void pushAdminPatch({ services });
+        useNotifications.getState().pushToast({
+          category: "service",
+          title: "New Service Added",
+          message: `${srv.title} added & users notified.`,
+          href: `/services/${srv.slug}`,
+        });
+        void pushAdminPatch({ services }).then(() => useNotifications.getState().syncNotifications());
       },
       updateService: (slug, patch) => {
         const services = get().services.map((item) =>
@@ -248,7 +266,13 @@ export const useSiteStore = create<SiteState>()(
           ...get().gallery,
         ];
         set({ gallery });
-        void pushAdminPatch({ gallery });
+        useNotifications.getState().pushToast({
+          category: "gallery",
+          title: "New Work Added",
+          message: `${item.title} added to Our Work & users notified.`,
+          href: "/our-work",
+        });
+        void pushAdminPatch({ gallery }).then(() => useNotifications.getState().syncNotifications());
       },
       updateGalleryItem: (id, patch) => {
         const gallery = get().gallery.map((g) => (g.id === id ? { ...g, ...patch } : g));
@@ -269,7 +293,12 @@ export const useSiteStore = create<SiteState>()(
       addReview: (r) => {
         const reviews = [r, ...get().reviews];
         set({ reviews });
-        void pushAdminPatch({ reviews });
+        useNotifications.getState().pushToast({
+          category: "review",
+          title: "New Review Added",
+          message: `${r.name} (${r.vehicle}) added & users notified.`,
+        });
+        void pushAdminPatch({ reviews }).then(() => useNotifications.getState().syncNotifications());
       },
       updateReview: (index, patch) => {
         const reviews = get().reviews.map((r, idx) => (idx === index ? { ...r, ...patch } : r));
@@ -375,7 +404,12 @@ export const useSiteStore = create<SiteState>()(
       updateOrderStatus: (id, status) => {
         const orders = get().orders.map((o) => (o.id === id ? { ...o, status } : o));
         set({ orders });
-        void pushAdminPatch({ orders });
+        useNotifications.getState().pushToast({
+          category: "order",
+          title: "Order Status Updated",
+          message: `Order updated to "${status}" & customer notified.`,
+        });
+        void pushAdminPatch({ orders }).then(() => useNotifications.getState().syncNotifications());
       },
       deleteOrder: (id) => {
         const orders = get().orders.filter((o) => o.id !== id);

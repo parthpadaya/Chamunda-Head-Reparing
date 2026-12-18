@@ -14,6 +14,7 @@ import { formatPrice } from "@/data/products";
 import { orderSchema, type OrderValues } from "@/lib/schemas";
 import { useShop } from "@/store/shop";
 import { useAuth } from "@/store/auth";
+import { useNotifications } from "@/store/notifications";
 import { buildWaUrl, useSiteStore, type OrderRecord } from "@/store/site";
 
 export function CartView() {
@@ -38,6 +39,7 @@ export function CartView() {
     defaultValues: {
       name: user?.name ?? "",
       mobile: user?.mobile ?? "",
+      address: "",
       fulfillment: "workshop-pickup",
       notes: "",
     },
@@ -80,13 +82,20 @@ export function CartView() {
       addOrder(data.order);
       setPlacedOrder(data.order);
       clearCart();
+      useNotifications.getState().pushToast({
+        category: "order",
+        title: `Order ${data.order.reference} Sent`,
+        message: "Your order request was sent to Chamunda Head Reparing admin panel.",
+        href: "/login",
+      });
+      void useNotifications.getState().syncNotifications();
     } catch {
       setSubmitError("Network error while placing order. Please try again.");
     }
   };
 
   if (placedOrder) {
-    const waOrderMsg = `Hello Chamunda Head Reparing, I placed order ${placedOrder.reference}.\nName: ${placedOrder.name} (${placedOrder.mobile})\nItems:\n${placedOrder.items.map((i) => `• ${i.name} (${i.partNumber}) × ${i.qty}`).join("\n")}`;
+    const waOrderMsg = `Hello Chamunda Head Reparing, I placed order ${placedOrder.reference}.\nName: ${placedOrder.name} (${placedOrder.mobile})${placedOrder.address ? `\nAddress: ${placedOrder.address}` : ""}\nItems:\n${placedOrder.items.map((i) => `• ${i.name} (${i.partNumber}) × ${i.qty}`).join("\n")}`;
     return (
       <>
         <PageHero eyebrow="Order Confirmed" title={["ORDER PLACED."]} text="Your order request has been sent to the workshop team." crumbs={[{ label: "Cart" }]} />
@@ -109,6 +118,11 @@ export function CartView() {
                 </li>
               ))}
             </ul>
+            {placedOrder.address && (
+              <p className="mt-4 rounded-lg border border-line bg-ink px-4 py-3 text-left text-xs text-silver">
+                <strong className="uppercase tracking-wider text-mute">Address:</strong> {placedOrder.address}
+              </p>
+            )}
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Button href={buildWaUrl(phone, waOrderMsg)} variant="whatsapp" size="lg">
                 <MessageCircle size={16} /> Confirm on WhatsApp
@@ -181,6 +195,9 @@ export function CartView() {
                 </Field>
                 <Field label="Mobile Number" required htmlFor="ord-mobile" error={errors.mobile?.message}>
                   <input id="ord-mobile" inputMode="numeric" maxLength={10} className={inputCls} placeholder="10-digit mobile" {...register("mobile")} />
+                </Field>
+                <Field label="Address" required htmlFor="ord-address" error={errors.address?.message}>
+                  <textarea id="ord-address" rows={2} className={inputCls} placeholder="House / shop name, street, city & pincode…" {...register("address")} />
                 </Field>
                 <Field label="Pickup / Delivery" required htmlFor="ord-fulfill" error={errors.fulfillment?.message}>
                   <select id="ord-fulfill" className={inputCls} {...register("fulfillment")}>

@@ -79,7 +79,12 @@ export function AdminEnquiriesTab() {
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-2 text-xs text-accent2">
+                    {ord.address && (
+                      <p className="mt-2 text-xs text-silver">
+                        <strong className="text-mute">Address:</strong> {ord.address}
+                      </p>
+                    )}
+                    <p className="mt-1.5 text-xs text-accent2">
                       Estimated subtotal: ₹{ord.subtotal.toLocaleString("en-IN")}
                       {ord.notes ? ` · Note: ${ord.notes}` : ""}
                     </p>
