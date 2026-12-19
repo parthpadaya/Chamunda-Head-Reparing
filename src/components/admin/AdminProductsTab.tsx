@@ -3,11 +3,12 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { AVAILABLE_IMAGES, useSiteStore } from "@/store/site";
+import { useSiteStore } from "@/store/site";
 import { BRANDS, getModelsForBrand } from "@/data/vehicles";
 import { formatPrice } from "@/data/products";
 import { inputCls } from "@/components/forms/Field";
 import { Button } from "@/components/common/Button";
+import { AdminImageField } from "@/components/admin/AdminImageField";
 import type { Availability, Condition, Product, ProductType, VehicleCategory } from "@/types";
 
 interface ProductDraft {
@@ -112,7 +113,9 @@ export function AdminProductsTab() {
       price: Number.isFinite(numericPrice) ? numericPrice : null,
       availability: draft.availability,
       description: draft.description.trim(),
-      images: [draft.image, "/images/after-restored.jpg"],
+      images: draft.image.startsWith("/api/images/")
+        ? [draft.image]
+        : [draft.image, "/images/after-restored.jpg"],
     };
     if (editingId) {
       updateProduct(editingId, payload);
@@ -235,14 +238,13 @@ export function AdminProductsTab() {
                 <option value="out-of-stock">Out of Stock</option>
               </select>
             </label>
-            <label className="block sm:col-span-2">
-              <span className="mb-1 block text-[11px] uppercase tracking-wider text-silver">Product Image</span>
-              <select value={draft.image} onChange={(e) => setDraft({ ...draft, image: e.target.value })} className={inputCls}>
-                {AVAILABLE_IMAGES.map((img) => (
-                  <option key={img} value={img}>{img.replace("/images/", "")}</option>
-                ))}
-              </select>
-            </label>
+            <div className="sm:col-span-2 lg:col-span-2">
+              <AdminImageField
+                label="Product Image (Built-in or Upload Your Photo)"
+                value={draft.image}
+                onChange={(url) => setDraft((prev) => ({ ...prev, image: url }))}
+              />
+            </div>
             <label className="block sm:col-span-2 lg:col-span-3">
               <span className="mb-1 block text-[11px] uppercase tracking-wider text-silver">Description</span>
               <textarea rows={2} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={inputCls} />

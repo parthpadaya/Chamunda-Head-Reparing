@@ -6,6 +6,7 @@ import { Plus, Save, Star, Trash2 } from "lucide-react";
 import { AVAILABLE_IMAGES, useSiteStore } from "@/store/site";
 import { inputCls } from "@/components/forms/Field";
 import { Button } from "@/components/common/Button";
+import { AdminImageField } from "@/components/admin/AdminImageField";
 import type { GalleryItem } from "@/types";
 
 export function AdminContentTab({ section }: { section: "services" | "gallery" | "reviews" | "settings" }) {
@@ -69,15 +70,17 @@ export function AdminContentTab({ section }: { section: "services" | "gallery" |
             setSrvTitle("");
             setSrvShort("");
           }}
-          className="glow-border grid gap-3 rounded-xl bg-panel p-5 sm:grid-cols-3"
+          className="glow-border space-y-3 rounded-xl bg-panel p-5"
         >
-          <input required value={srvTitle} onChange={(e) => setSrvTitle(e.target.value)} placeholder="New service title" className={inputCls} />
-          <input value={srvShort} onChange={(e) => setSrvShort(e.target.value)} placeholder="Short description" className={inputCls} />
-          <div className="flex gap-2">
-            <select value={srvImg} onChange={(e) => setSrvImg(e.target.value)} className={inputCls}>
-              {AVAILABLE_IMAGES.map((img) => <option key={img} value={img}>{img.replace("/images/", "")}</option>)}
-            </select>
-            <Button type="submit" size="sm"><Plus size={15} /> Add</Button>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input required value={srvTitle} onChange={(e) => setSrvTitle(e.target.value)} placeholder="New service title" className={inputCls} />
+            <input value={srvShort} onChange={(e) => setSrvShort(e.target.value)} placeholder="Short description" className={inputCls} />
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1">
+              <AdminImageField label="Service Photo" value={srvImg} onChange={setSrvImg} />
+            </div>
+            <Button type="submit" size="sm"><Plus size={15} /> Add Service</Button>
           </div>
         </form>
 
@@ -122,26 +125,16 @@ export function AdminContentTab({ section }: { section: "services" | "gallery" |
         <div className="glow-border rounded-xl bg-panel p-5">
           <h3 className="font-display text-xl font-bold uppercase">Before / After Comparison Images</h3>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1 block text-xs uppercase tracking-wider text-silver">Before Image</span>
-              <select
-                value={beforeAfter.before}
-                onChange={(e) => setBeforeAfter(e.target.value, beforeAfter.after)}
-                className={inputCls}
-              >
-                {AVAILABLE_IMAGES.map((img) => <option key={img} value={img}>{img.replace("/images/", "")}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs uppercase tracking-wider text-silver">After Image</span>
-              <select
-                value={beforeAfter.after}
-                onChange={(e) => setBeforeAfter(beforeAfter.before, e.target.value)}
-                className={inputCls}
-              >
-                {AVAILABLE_IMAGES.map((img) => <option key={img} value={img}>{img.replace("/images/", "")}</option>)}
-              </select>
-            </label>
+            <AdminImageField
+              label="Before Image"
+              value={beforeAfter.before}
+              onChange={(url) => setBeforeAfter(url, beforeAfter.after)}
+            />
+            <AdminImageField
+              label="After Image"
+              value={beforeAfter.after}
+              onChange={(url) => setBeforeAfter(beforeAfter.before, url)}
+            />
           </div>
         </div>
 
@@ -152,21 +145,28 @@ export function AdminContentTab({ section }: { section: "services" | "gallery" |
             addGalleryItem({ title: galTitle.trim(), category: galCat, image: galImg });
             setGalTitle("");
           }}
-          className="glow-border grid gap-3 rounded-xl bg-panel p-5 sm:grid-cols-3"
+          className="glow-border space-y-3 rounded-xl bg-panel p-5"
         >
-          <input required value={galTitle} onChange={(e) => setGalTitle(e.target.value)} placeholder="Gallery title" className={inputCls} />
-          <select value={galCat} onChange={(e) => setGalCat(e.target.value as GalleryItem["category"])} className={inputCls}>
-            <option value="Damaged">Damaged</option>
-            <option value="Reconditioned">Reconditioned</option>
-            <option value="Restored">Restored</option>
-            <option value="Machining">Machining</option>
-            <option value="Components">Components</option>
-          </select>
-          <div className="flex gap-2">
-            <select value={galImg} onChange={(e) => setGalImg(e.target.value)} className={inputCls}>
-              {AVAILABLE_IMAGES.map((img) => <option key={img} value={img}>{img.replace("/images/", "")}</option>)}
+          <h3 className="font-display text-xl font-bold uppercase">Add Gallery Photo</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input required value={galTitle} onChange={(e) => setGalTitle(e.target.value)} placeholder="Gallery title (e.g. Swift Cylinder Head)" className={inputCls} />
+            <select value={galCat} onChange={(e) => setGalCat(e.target.value as GalleryItem["category"])} className={inputCls}>
+              <option value="Damaged">Damaged</option>
+              <option value="Reconditioned">Reconditioned</option>
+              <option value="Restored">Restored</option>
+              <option value="Machining">Machining</option>
+              <option value="Components">Components</option>
             </select>
-            <Button type="submit" size="sm"><Plus size={15} /> Add</Button>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1">
+              <AdminImageField
+                label="Gallery Photo (Built-in or Upload Your Own)"
+                value={galImg}
+                onChange={setGalImg}
+              />
+            </div>
+            <Button type="submit" size="sm"><Plus size={15} /> Add to Gallery</Button>
           </div>
         </form>
 

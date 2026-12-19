@@ -35,7 +35,10 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next();
   const { pathname } = request.nextUrl;
 
-  if (PRIVATE_NOSTORE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+  if (
+    !pathname.startsWith("/api/images/") &&
+    PRIVATE_NOSTORE_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  ) {
     response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private, max-age=0");
     response.headers.set("Pragma", "no-cache");
     response.headers.set("Expires", "0");

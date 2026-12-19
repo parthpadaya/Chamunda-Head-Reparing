@@ -14,6 +14,9 @@ const display = Oswald({ subsets: ["latin"], variable: "--font-oswald", display:
 const sans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://chamunda-head-reparing.vercel.app",
+  ),
   title: {
     default: "Chamunda Head Reparing | Car & Diesel Engine Head Repair and Sales – Gondal, Rajkot",
     template: "%s | Chamunda Head Reparing",

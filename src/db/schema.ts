@@ -71,3 +71,11 @@ export const siteNotifications = pgTable("site_notifications", {
   href: text("href"),
   createdAt: text("created_at").notNull(),
 });
+
+export const uploadedImages = pgTable("uploaded_images", {
+  id: text("id").primaryKey(),
+  mimeType: text("mime_type").notNull(),
+  dataBase64: text("data_base64").notNull(),
+  bytes: integer("bytes").notNull(),
+  createdAt: text("created_at").notNull(),
+});

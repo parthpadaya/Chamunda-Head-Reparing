@@ -12,6 +12,7 @@ import {
   repairEnquiries,
   siteNotifications,
   siteStoreState,
+  uploadedImages,
 } from "@/db/schema";
 import {
   createDefaultSnapshot,
@@ -58,8 +59,9 @@ type Listener = (ev: AdminRealtimeEvent) => void;
 
 const g = globalThis as typeof globalThis & {
   __chrMemEnvelope?: PersistedEnvelope;
-  __chrTablesReady?: boolean;
+  __chrTablesVersion?: number;
   __chrAdminListeners?: Set<Listener>;
+  __chrUploadedImages?: Map<string, { mimeType: string; dataBase64: string }>;
 };
 
 function getListeners(): Set<Listener> {
@@ -178,9 +180,11 @@ function mergeWithDefaults(raw: Partial<PersistedEnvelope>): PersistedEnvelope {
   };
 }
 
+const PG_SCHEMA_VERSION = 2;
+
 async function ensurePgTables(): Promise<boolean> {
   if (!pool || !db) return false;
-  if (g.__chrTablesReady) return true;
+  if (g.__chrTablesVersion === PG_SCHEMA_VERSION) return true;
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS site_store_state (
@@ -249,6 +253,13 @@ async function ensurePgTables(): Promise<boolean> {
       href TEXT,
       created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS uploaded_images (
+      id TEXT PRIMARY KEY,
+      mime_type TEXT NOT NULL,
+      data_base64 TEXT NOT NULL,
+      bytes INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
 
   const existingUsers = await db.select().from(appUsers).limit(1);
@@ -284,7 +295,7 @@ async function ensurePgTables(): Promise<boolean> {
       .onConflictDoNothing();
   }
 
-  g.__chrTablesReady = true;
+  g.__chrTablesVersion = PG_SCHEMA_VERSION;
   return true;
 }
 
@@ -1121,4 +1132,102 @@ export async function registerServerUser(
 
   await recordLoginActivity(created, "register", userAgent);
   return { ok: true, user: created };
+}
+
+function getUploadDirs(): string[] {
+  return [
+    path.join(process.cwd(), ".data", "uploads"),
+    path.join(os.tmpdir(), "chr-uploads"),
+  ];
+}
+
+export async function saveUploadedImage(input: {
+  mimeType: string;
+  dataBase64: string;
+  bytes: number;
+}): Promise<{ id: string; url: string }> {
+  const id = `img-${Date.now().toString(36)}-${crypto.randomBytes(6).toString("hex")}`;
+  const createdAt = new Date().toISOString();
+
+  if (db) {
+    try {
+      await ensurePgTables();
+      await db.insert(uploadedImages).values({
+        id,
+        mimeType: input.mimeType,
+        dataBase64: input.dataBase64,
+        bytes: input.bytes,
+        createdAt,
+      });
+      return { id, url: `/api/images/${id}` };
+    } catch (err) {
+      console.error("[db] saveUploadedImage PostgreSQL insert failed:", err);
+    }
+  }
+
+  if (!g.__chrUploadedImages) g.__chrUploadedImages = new Map();
+  g.__chrUploadedImages.set(id, { mimeType: input.mimeType, dataBase64: input.dataBase64 });
+
+  for (const dir of getUploadDirs()) {
+    try {
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(
+        path.join(dir, `${id}.json`),
+        JSON.stringify({ id, mimeType: input.mimeType, dataBase64: input.dataBase64, createdAt }),
+        "utf8",
+      );
+      break;
+    } catch {
+      // Read-only filesystem fallback
+    }
+  }
+
+  return { id, url: `/api/images/${id}` };
+}
+
+export async function getUploadedImage(
+  id: string,
+): Promise<{ mimeType: string; data: Buffer } | null> {
+  if (!id || !/^[a-zA-Z0-9_-]{6,80}$/.test(id)) return null;
+
+  if (db) {
+    try {
+      await ensurePgTables();
+      const rows = await db
+        .select()
+        .from(uploadedImages)
+        .where(eq(uploadedImages.id, id))
+        .limit(1);
+      if (rows[0]) {
+        return {
+          mimeType: rows[0].mimeType,
+          data: Buffer.from(rows[0].dataBase64, "base64"),
+        };
+      }
+    } catch (err) {
+      console.error("[db] getUploadedImage PostgreSQL read failed:", err);
+    }
+  }
+
+  const mem = g.__chrUploadedImages?.get(id);
+  if (mem) {
+    return { mimeType: mem.mimeType, data: Buffer.from(mem.dataBase64, "base64") };
+  }
+
+  for (const dir of getUploadDirs()) {
+    try {
+      const raw = await fs.readFile(path.join(dir, `${id}.json`), "utf8");
+      const parsed = JSON.parse(raw) as { mimeType?: string; dataBase64?: string };
+      if (parsed.mimeType && parsed.dataBase64) {
+        return {
+          mimeType: parsed.mimeType,
+          data: Buffer.from(parsed.dataBase64, "base64"),
+        };
+      }
+    } catch {
+      // Try next dir
+    }
+  }
+
+  return null;
 }
