@@ -52,7 +52,7 @@ export function NotificationToasts() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed right-4 top-22 z-[85] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5 sm:right-6"
+      className="pointer-events-none fixed inset-x-3 top-20 z-[95] flex flex-col items-end gap-2.5 sm:inset-x-auto sm:right-6 sm:top-22 sm:w-full sm:max-w-sm"
     >
       <AnimatePresence initial={false}>
         {toasts.map((t) => {
@@ -65,12 +65,12 @@ export function NotificationToasts() {
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 40, scale: 0.96 }}
               transition={{ duration: 0.22 }}
-              className="glow-border pointer-events-auto flex items-start gap-3 rounded-xl bg-panel/95 p-3.5 shadow-2xl backdrop-blur-xl"
+              className="glow-border pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl bg-panel/95 p-3.5 shadow-2xl backdrop-blur-xl"
             >
               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/15 text-accent">
                 <Icon size={15} />
               </span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 break-words">
                 {t.href ? (
                   <Link
                     href={t.href}

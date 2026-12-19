@@ -97,25 +97,27 @@ body {
   -webkit-text-stroke: 1px rgba(255, 255, 255, 0.35);
   color: transparent;
 }
-.glow-border {
-  position: relative;
-}
-.glow-border::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, rgba(255, 106, 0, 0.55), rgba(191, 197, 204, 0.05) 40%, rgba(255, 138, 53, 0.35));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  opacity: 0.55;
-  transition: opacity 0.4s;
-}
-.glow-border:hover::before {
-  opacity: 1;
+@layer components {
+  .glow-border {
+    position: relative;
+  }
+  .glow-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(255, 106, 0, 0.55), rgba(191, 197, 204, 0.05) 40%, rgba(255, 138, 53, 0.35));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    opacity: 0.55;
+    transition: opacity 0.4s;
+  }
+  .glow-border:hover::before {
+    opacity: 1;
+  }
 }
 .metal-bg {
   background:
