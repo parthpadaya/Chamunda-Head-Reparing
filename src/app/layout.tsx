@@ -53,7 +53,9 @@ export const metadata: Metadata = {
     },
   },
   verification: {
-    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    google:
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+      "_Qcd2aRihY5nvEoWEu-MCn9VlujsuzAEL6jIAvqMTiI",
     other: process.env.NEXT_PUBLIC_BING_VERIFICATION
       ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_VERIFICATION }
       : undefined,
