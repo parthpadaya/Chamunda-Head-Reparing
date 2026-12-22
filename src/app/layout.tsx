@@ -41,6 +41,17 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icon-96.png", sizes: "96x96", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   robots: {
     index: true,
     follow: true,
@@ -97,7 +108,7 @@ const jsonLd = {
       url: siteOrigin,
       telephone: "+919825035374",
       image: `${siteOrigin}/images/hero-head.jpg`,
-      logo: `${siteOrigin}/icon.svg`,
+      logo: `${siteOrigin}/icon-512.png`,
       priceRange: "₹₹",
       hasMap: MAP_DIRECTIONS,
       address: {

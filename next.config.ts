@@ -49,10 +49,22 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   async headers() {
+    const publicMediaHeaders = [
+      { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
+      { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+    ];
     return [
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/(favicon.ico|icon.svg|apple-icon.png|icon-:size*.png)",
+        headers: publicMediaHeaders,
+      },
+      {
+        source: "/images/:path*",
+        headers: publicMediaHeaders,
       },
     ];
   },
