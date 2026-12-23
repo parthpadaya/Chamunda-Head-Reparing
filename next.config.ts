@@ -9,6 +9,7 @@ const cspDirectives = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
+  "worker-src 'self'",
   "frame-src 'self' https://www.google.com https://maps.google.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
@@ -65,6 +66,14 @@ const nextConfig: NextConfig = {
       {
         source: "/images/:path*",
         headers: publicMediaHeaders,
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
       },
     ];
   },

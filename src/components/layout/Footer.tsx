@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Globe, AtSign, Video, Phone, MapPin, MessageCircle } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { WA_MESSAGES } from "@/data/business";
 import { buildTelUrl, buildWaUrl, useSiteStore } from "@/store/site";
 
@@ -35,6 +36,7 @@ export function Footer() {
               {business.support} Car and diesel engine head repair, reconditioning, restoration and sales from Gondal, Rajkot.
             </p>
             <p className="font-display mt-5 text-sm tracking-[0.2em] text-accent">{business.tagline}</p>
+            <InstallAppButton variant="footer" />
             <div className="mt-6 flex gap-3">
               {[Globe, AtSign, Video].map((I, i) => (
                 <span key={i} title="Social link coming soon" aria-label="Social media placeholder" className="flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-full border border-line text-mute">

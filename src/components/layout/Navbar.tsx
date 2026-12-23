@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Heart, MessageCircle, Search, Shield, ShoppingCart, User, UserCheck, X, Menu, ArrowRight } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
 import { NotificationBell } from "@/components/common/NotificationBell";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { Button } from "@/components/common/Button";
 import { NAV, WA_MESSAGES } from "@/data/business";
 import { searchProducts } from "@/data/products";
@@ -137,6 +138,9 @@ export function Navbar() {
             <a href={buildWaUrl(phone, WA_MESSAGES.general)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry" className="hidden rounded-full p-2.5 text-[#25d366] transition hover:bg-white/5 md:block">
               <MessageCircle size={19} />
             </a>
+            <div className="hidden sm:block">
+              <InstallAppButton variant="nav-icon" />
+            </div>
             <div className="ml-2 hidden lg:block">
               <Button href="/repair-enquiry" size="sm">Get Repair Quote</Button>
             </div>
@@ -166,6 +170,7 @@ export function Navbar() {
                 </motion.div>
               ))}
               <div className="mt-8 flex flex-col gap-3">
+                <InstallAppButton variant="menu" onInstalledOrAction={() => setOpen(false)} />
                 <Button href="/repair-enquiry" size="lg">Get Repair Quote</Button>
                 <Button href={buildWaUrl(phone, WA_MESSAGES.general)} variant="whatsapp" size="lg">WhatsApp Enquiry</Button>
               </div>

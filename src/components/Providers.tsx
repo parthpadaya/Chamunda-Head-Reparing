@@ -10,6 +10,7 @@ import { useAuth } from "@/store/auth";
 import { useNotifications } from "@/store/notifications";
 import { useSiteStore } from "@/store/site";
 import { NotificationToasts } from "@/components/common/NotificationToasts";
+import { initPwa } from "@/lib/pwa";
 
 declare global {
   interface Window {
@@ -29,6 +30,7 @@ export function Providers({ children }: { children: ReactNode }) {
     void useSiteStore.persist.rehydrate();
     void useSiteStore.getState().syncFromServer();
     void useAuth.getState().refreshSession();
+    initPwa();
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;

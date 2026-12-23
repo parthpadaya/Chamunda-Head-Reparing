@@ -24,6 +24,11 @@ export const metadata: Metadata = {
   description:
     "Chamunda Head Reparing (25+ years experience), Opposite Bus Stand, Gondal, Rajkot, Gujarat. Precision car and diesel cylinder head repair, reconditioning, resurfacing, pressure testing and engine head sales. Call 9825035374.",
   applicationName: BUSINESS.name,
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Chamunda Head",
+  },
   keywords: [
     "Chamunda Head Reparing",
     "Chamunda Head Repairing",

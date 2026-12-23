@@ -50,6 +50,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|icon-.*\\.png|apple-icon.png|images/|robots.txt|sitemap.xml|manifest.webmanifest).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|icon.svg|icon-.*\\.png|apple-icon.png|images/|robots.txt|sitemap.xml|manifest.webmanifest).*)",
   ],
 };
