@@ -8,7 +8,7 @@ import { BRANDS, getModelsForBrand } from "@/data/vehicles";
 import { formatPrice } from "@/data/products";
 import { inputCls } from "@/components/forms/Field";
 import { Button } from "@/components/common/Button";
-import { AdminImageField } from "@/components/admin/AdminImageField";
+import { AdminMultiImageField } from "@/components/admin/AdminMultiImageField";
 import type { Availability, Condition, Product, ProductType, VehicleCategory } from "@/types";
 
 interface ProductDraft {
@@ -24,7 +24,7 @@ interface ProductDraft {
   partNumber: string;
   priceText: string;
   availability: Availability;
-  image: string;
+  images: string[];
   description: string;
 }
 
@@ -41,7 +41,7 @@ const emptyDraft = (): ProductDraft => ({
   partNumber: "",
   priceText: "",
   availability: "in-stock",
-  image: "/images/car-head.jpg",
+  images: ["/images/car-head.jpg"],
   description: "Quality inspected cylinder head / automotive component from Chamunda Head Reparing.",
 });
 
@@ -89,7 +89,7 @@ export function AdminProductsTab() {
       partNumber: p.partNumber,
       priceText: p.price != null ? String(p.price) : "",
       availability: p.availability,
-      image: p.images[0] ?? "/images/car-head.jpg",
+      images: p.images.length > 0 ? p.images : ["/images/car-head.jpg"],
       description: p.description,
     });
     setFormOpen(true);
@@ -99,6 +99,7 @@ export function AdminProductsTab() {
     e.preventDefault();
     if (!draft.name.trim()) return;
     const numericPrice = draft.priceText.trim() ? Number(draft.priceText.trim()) : null;
+    const cleanImages = draft.images.filter(Boolean);
     const payload = {
       name: draft.name.trim(),
       category: draft.category,
@@ -113,9 +114,7 @@ export function AdminProductsTab() {
       price: Number.isFinite(numericPrice) ? numericPrice : null,
       availability: draft.availability,
       description: draft.description.trim(),
-      images: draft.image.startsWith("/api/images/")
-        ? [draft.image]
-        : [draft.image, "/images/after-restored.jpg"],
+      images: cleanImages.length > 0 ? cleanImages : ["/images/car-head.jpg"],
     };
     if (editingId) {
       updateProduct(editingId, payload);
@@ -238,11 +237,11 @@ export function AdminProductsTab() {
                 <option value="out-of-stock">Out of Stock</option>
               </select>
             </label>
-            <div className="sm:col-span-2 lg:col-span-2">
-              <AdminImageField
-                label="Product Image (Built-in or Upload Your Photo)"
-                value={draft.image}
-                onChange={(url) => setDraft((prev) => ({ ...prev, image: url }))}
+            <div className="sm:col-span-2 lg:col-span-3">
+              <AdminMultiImageField
+                label="Product Photos (Upload 1 or More — Shown as Slider on User Side)"
+                images={draft.images}
+                onChange={(nextImages) => setDraft((prev) => ({ ...prev, images: nextImages }))}
               />
             </div>
             <label className="block sm:col-span-2 lg:col-span-3">
@@ -278,7 +277,14 @@ export function AdminProductsTab() {
                     </div>
                     <div>
                       <p className="font-semibold text-white">{p.name}</p>
-                      <p className="text-xs text-mute">{p.partNumber} · {p.condition}</p>
+                      <p className="text-xs text-mute">
+                        {p.partNumber} · {p.condition}
+                        {p.images.length > 1 && (
+                          <span className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                            {p.images.length} slides
+                          </span>
+                        )}
+                      </p>
                     </div>
                   </div>
                 </td>

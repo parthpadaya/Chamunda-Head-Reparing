@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, Heart, MessageCircle, ShoppingCart } from "lucide-react";
@@ -10,6 +9,7 @@ import type { Product } from "@/types";
 import { availabilityLabel, formatPrice } from "@/data/products";
 import { useShop } from "@/store/shop";
 import { buildWaUrl, useSiteStore } from "@/store/site";
+import { ImageSlider } from "@/components/common/ImageSlider";
 
 export function productWaMessage(p: Product, phone = "9825035374") {
   return buildWaUrl(
@@ -83,14 +83,19 @@ export function ProductCard({ p, showEngineCode = true }: { p: Product; showEngi
     <motion.article layout initial={false} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.35 }} className="glow-border group flex flex-col overflow-hidden rounded-lg bg-card transition-transform duration-500 hover:-translate-y-1.5">
       <div className="relative aspect-[4/3] overflow-hidden bg-panel">
         <Link href={`/products/${p.slug}`} aria-label={`View ${p.name}`} className="block h-full w-full">
-          <Image src={p.images[0]} alt={p.name} fill sizes="(min-width:1280px) 22vw, (min-width:640px) 45vw, 95vw" className="object-cover transition-transform duration-700 group-hover:scale-110" />
-          <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent opacity-80" />
+          <ImageSlider
+            images={p.images}
+            alt={p.name}
+            sizes="(min-width:1280px) 22vw, (min-width:640px) 45vw, 95vw"
+            imageClassName="object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+          <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-card via-transparent to-transparent opacity-70" />
         </Link>
-        <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+        <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-col gap-1.5">
           <span className="rounded-sm bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink">{p.condition}</span>
           <span className="rounded-sm bg-ink/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-silver backdrop-blur">Demo inventory</span>
         </div>
-        <WishlistButton id={p.id} className="absolute right-3 top-3" />
+        <WishlistButton id={p.id} className="absolute right-3 top-3 z-20" />
       </div>
       <div className="flex flex-1 flex-col p-5">
         <p className="text-[11px] uppercase tracking-[0.2em] text-accent">{p.category === "car" ? "Car" : "Diesel"} · {p.engineType}</p>

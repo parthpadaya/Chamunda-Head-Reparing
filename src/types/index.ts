@@ -40,7 +40,13 @@ export interface GalleryItem {
   title: string;
   category: "Damaged" | "Reconditioned" | "Restored" | "Machining" | "Components";
   image: string;
+  images?: string[];
   isPlaceholder: true;
+}
+
+export function getGalleryImages(item: Pick<GalleryItem, "image" | "images">): string[] {
+  const list = Array.isArray(item.images) && item.images.length > 0 ? item.images : [item.image];
+  return list.filter((src): src is string => typeof src === "string" && src.length > 0);
 }
 
 export interface TrackingRecord {

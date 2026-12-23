@@ -15,7 +15,7 @@ interface AdminImageFieldProps {
 const MAX_DIMENSION = 1400;
 const TARGET_COMPRESS_BYTES = 350 * 1024;
 
-async function compressPhotoIfNeeded(file: File): Promise<File> {
+export async function compressPhotoIfNeeded(file: File): Promise<File> {
   if (file.size <= TARGET_COMPRESS_BYTES) {
     return file;
   }
@@ -54,6 +54,33 @@ async function compressPhotoIfNeeded(file: File): Promise<File> {
   }
 }
 
+export async function uploadAdminPhoto(rawFile: File): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  if (!/^image\/(jpeg|png|webp)$/i.test(rawFile.type)) {
+    return { ok: false, error: "Please choose a JPG, PNG, or WebP photo." };
+  }
+  try {
+    const prepared = await compressPhotoIfNeeded(rawFile);
+    const form = new FormData();
+    form.append("file", prepared);
+
+    const res = await fetch("/api/admin/upload", {
+      method: "POST",
+      body: form,
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      url?: string;
+      error?: string;
+    };
+    if (!res.ok || !data.url) {
+      return { ok: false, error: data.error ?? "Photo upload failed. Please try again." };
+    }
+    return { ok: true, url: data.url };
+  } catch {
+    return { ok: false, error: "Network error while uploading photo." };
+  }
+}
+
 export function AdminImageField({ label, value, onChange }: AdminImageFieldProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -67,33 +94,14 @@ export function AdminImageField({ label, value, onChange }: AdminImageFieldProps
     if (!rawFile) return;
 
     setError("");
-    if (!/^image\/(jpeg|png|webp)$/i.test(rawFile.type)) {
-      setError("Please choose a JPG, PNG, or WebP photo.");
-      return;
-    }
-
     setUploading(true);
     try {
-      const prepared = await compressPhotoIfNeeded(rawFile);
-      const form = new FormData();
-      form.append("file", prepared);
-
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: form,
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        url?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.url) {
-        setError(data.error ?? "Photo upload failed. Please try again.");
+      const result = await uploadAdminPhoto(rawFile);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-      onChange(data.url);
-    } catch {
-      setError("Network error while uploading photo.");
+      onChange(result.url);
     } finally {
       setUploading(false);
     }

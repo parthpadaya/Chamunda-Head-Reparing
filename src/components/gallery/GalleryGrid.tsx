@@ -1,22 +1,50 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Expand, Maximize2, Minimize2, X } from "lucide-react";
 import { GALLERY_CATEGORIES } from "@/data/gallery";
 import { useSiteStore } from "@/store/site";
+import { getGalleryImages } from "@/types";
+import { ImageSlider } from "@/components/common/ImageSlider";
 
 export function GalleryGrid() {
   const gallery = useSiteStore((s) => s.gallery);
   const [cat, setCat] = useState<string>("All");
   const [open, setOpen] = useState<number | null>(null);
+  const [subIdx, setSubIdx] = useState(0);
   const [full, setFull] = useState(false);
+  const swipeStartX = useRef<number | null>(null);
+
   const items = cat === "All" ? gallery : gallery.filter((g) => g.category === cat);
+  const cur = open !== null && open < items.length ? items[open] : null;
+  const curImages = cur ? getGalleryImages(cur) : [];
+  const activeSubIdx = curImages.length > 0 ? subIdx % curImages.length : 0;
+
+  const openItem = (cardIdx: number, slideIdx = 0) => {
+    setOpen(cardIdx);
+    setSubIdx(slideIdx);
+  };
 
   const step = useCallback(
-    (d: number) => setOpen((i) => (i === null || items.length === 0 ? null : (i + d + items.length) % items.length)),
-    [items.length],
+    (d: number) => {
+      if (open === null || items.length === 0) return;
+      const item = items[open];
+      const imgs = item ? getGalleryImages(item) : [];
+      if (imgs.length > 1) {
+        const nextSub = subIdx + d;
+        if (nextSub >= 0 && nextSub < imgs.length) {
+          setSubIdx(nextSub);
+          return;
+        }
+      }
+      const nextCard = (open + d + items.length) % items.length;
+      const nextImgs = getGalleryImages(items[nextCard]);
+      setOpen(nextCard);
+      setSubIdx(d < 0 ? Math.max(0, nextImgs.length - 1) : 0);
+    },
+    [open, subIdx, items],
   );
 
   useEffect(() => {
@@ -46,8 +74,6 @@ export function GalleryGrid() {
     } catch { /* fullscreen unsupported */ }
   };
 
-  const cur = open !== null && open < items.length ? items[open] : null;
-
   return (
     <div>
       <div className="mb-8 flex flex-wrap gap-2" role="tablist" aria-label="Gallery categories">
@@ -71,31 +97,43 @@ export function GalleryGrid() {
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((g, i) => (
-          <button
-            type="button"
-            key={g.id}
-            onClick={() => setOpen(i)}
-            aria-label={`Open ${g.title}`}
-            className="glow-border group relative block w-full overflow-hidden rounded-lg bg-panel text-left"
-          >
-            <div className="relative aspect-[4/3] w-full overflow-hidden bg-panel">
-              <Image
-                src={g.image}
-                alt={g.title}
-                fill
-                sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 95vw"
-                className="object-cover transition-transform duration-700 group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/20 to-transparent opacity-85 transition group-hover:opacity-100" />
-              <Expand className="absolute right-3 top-3 text-white opacity-0 transition group-hover:opacity-100" size={20} />
-              <div className="absolute inset-x-0 bottom-0 p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">{g.category}</p>
-                <p className="font-display text-lg uppercase text-white">{g.title}</p>
+        {items.map((g, i) => {
+          const cardImages = getGalleryImages(g);
+          return (
+            <div
+              key={g.id}
+              className="glow-border group flex flex-col overflow-hidden rounded-lg bg-card text-left"
+            >
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-panel">
+                <ImageSlider
+                  images={cardImages}
+                  alt={g.title}
+                  sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 95vw"
+                  imageClassName="object-cover transition-transform duration-700 group-hover:scale-105"
+                  onImageClick={(slideIdx) => openItem(i, slideIdx)}
+                />
+                <button
+                  type="button"
+                  onClick={() => openItem(i, 0)}
+                  aria-label={`Open ${g.title}`}
+                  className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-ink/75 text-white opacity-90 backdrop-blur transition hover:bg-accent hover:text-ink sm:opacity-0 sm:group-hover:opacity-100"
+                >
+                  <Expand size={17} />
+                </button>
               </div>
+              <button
+                type="button"
+                onClick={() => openItem(i, 0)}
+                className="flex flex-1 flex-col justify-center p-4 text-left transition hover:bg-white/[0.02]"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">
+                  {g.category} {cardImages.length > 1 ? `· ${cardImages.length} Slides` : ""}
+                </p>
+                <p className="font-display mt-0.5 text-lg uppercase text-white">{g.title}</p>
+              </button>
             </div>
-          </button>
-        ))}
+          );
+        })}
       </div>
 
       <AnimatePresence>
@@ -112,9 +150,15 @@ export function GalleryGrid() {
           >
             <div className="flex items-center justify-between gap-4 pb-3 text-white" onClick={(e) => e.stopPropagation()}>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">{cur.category}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">
+                  {cur.category}
+                </p>
                 <p className="font-display text-lg uppercase tracking-wider">
-                  {cur.title} <span className="text-mute">· {(open ?? 0) + 1}/{items.length}</span>
+                  {cur.title}{" "}
+                  <span className="text-mute">
+                    · Card {(open ?? 0) + 1}/{items.length}
+                    {curImages.length > 1 ? ` · Slide ${activeSubIdx + 1}/${curImages.length}` : ""}
+                  </span>
                 </p>
               </div>
               <div className="flex gap-2">
@@ -126,17 +170,37 @@ export function GalleryGrid() {
                 </button>
               </div>
             </div>
-            <div className="relative min-h-0 flex-1" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="relative min-h-0 flex-1 touch-pan-y select-none"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => {
+                swipeStartX.current = e.clientX;
+              }}
+              onPointerUp={(e) => {
+                if (swipeStartX.current === null) return;
+                const dx = e.clientX - swipeStartX.current;
+                swipeStartX.current = null;
+                if (Math.abs(dx) > 40) {
+                  step(dx < 0 ? 1 : -1);
+                }
+              }}
+            >
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={cur.id}
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
+                  key={`${cur.id}-${activeSubIdx}`}
+                  initial={{ opacity: 0, x: 24, scale: 0.98 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -24 }}
                   transition={{ duration: 0.25 }}
                   className="relative h-full w-full"
                 >
-                  <Image src={cur.image} alt={cur.title} fill sizes="100vw" className="object-contain" />
+                  <Image
+                    src={curImages[activeSubIdx] ?? cur.image}
+                    alt={`${cur.title} (${activeSubIdx + 1})`}
+                    fill
+                    sizes="100vw"
+                    className="object-contain"
+                  />
                 </motion.div>
               </AnimatePresence>
               <button
@@ -156,8 +220,28 @@ export function GalleryGrid() {
                 <ChevronRight />
               </button>
             </div>
+            {curImages.length > 1 && (
+              <div
+                className="flex justify-center gap-2 overflow-x-auto pt-3"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {curImages.map((src, sIdx) => (
+                  <button
+                    key={`${src}-lb-${sIdx}`}
+                    type="button"
+                    onClick={() => setSubIdx(sIdx)}
+                    aria-label={`View slide ${sIdx + 1}`}
+                    className={`relative h-14 w-18 shrink-0 overflow-hidden rounded border-2 transition ${
+                      sIdx === activeSubIdx ? "border-accent" : "border-transparent opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <Image src={src} alt="" fill sizes="80px" className="object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="pt-3 text-center text-[11px] uppercase tracking-[0.3em] text-mute">
-              Sample placeholder image – not an actual shop photograph
+              Chamunda Head Reparing · Workshop Showcase
             </p>
           </motion.div>
         )}

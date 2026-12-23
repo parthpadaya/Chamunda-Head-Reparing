@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Plus, Save, Star, Trash2 } from "lucide-react";
+import { Pencil, Plus, Save, Star, Trash2, X } from "lucide-react";
 import { AVAILABLE_IMAGES, useSiteStore } from "@/store/site";
 import { inputCls } from "@/components/forms/Field";
 import { Button } from "@/components/common/Button";
 import { AdminImageField } from "@/components/admin/AdminImageField";
-import type { GalleryItem } from "@/types";
+import { AdminMultiImageField } from "@/components/admin/AdminMultiImageField";
+import { ImageSlider } from "@/components/common/ImageSlider";
+import { getGalleryImages, type GalleryItem } from "@/types";
 
 export function AdminContentTab({ section }: { section: "services" | "gallery" | "reviews" | "settings" }) {
   const services = useSiteStore((s) => s.services);
@@ -18,6 +20,7 @@ export function AdminContentTab({ section }: { section: "services" | "gallery" |
   const gallery = useSiteStore((s) => s.gallery);
   const beforeAfter = useSiteStore((s) => s.beforeAfter);
   const addGalleryItem = useSiteStore((s) => s.addGalleryItem);
+  const updateGalleryItem = useSiteStore((s) => s.updateGalleryItem);
   const deleteGalleryItem = useSiteStore((s) => s.deleteGalleryItem);
   const setBeforeAfter = useSiteStore((s) => s.setBeforeAfter);
 
@@ -37,7 +40,8 @@ export function AdminContentTab({ section }: { section: "services" | "gallery" |
 
   const [galTitle, setGalTitle] = useState("");
   const [galCat, setGalCat] = useState<GalleryItem["category"]>("Restored");
-  const [galImg, setGalImg] = useState<string>(AVAILABLE_IMAGES[4]);
+  const [galImages, setGalImages] = useState<string[]>([AVAILABLE_IMAGES[4]]);
+  const [editingGalId, setEditingGalId] = useState<string | null>(null);
 
   const [revName, setRevName] = useState("");
   const [revVeh, setRevVeh] = useState("");
@@ -142,12 +146,20 @@ export function AdminContentTab({ section }: { section: "services" | "gallery" |
           onSubmit={(e) => {
             e.preventDefault();
             if (!galTitle.trim()) return;
-            addGalleryItem({ title: galTitle.trim(), category: galCat, image: galImg });
+            const clean = galImages.filter(Boolean);
+            const finalImages = clean.length > 0 ? clean : [AVAILABLE_IMAGES[4]];
+            addGalleryItem({
+              title: galTitle.trim(),
+              category: galCat,
+              image: finalImages[0],
+              images: finalImages,
+            });
             setGalTitle("");
+            setGalImages([AVAILABLE_IMAGES[4]]);
           }}
-          className="glow-border space-y-3 rounded-xl bg-panel p-5"
+          className="glow-border space-y-4 rounded-xl bg-panel p-5"
         >
-          <h3 className="font-display text-xl font-bold uppercase">Add Gallery Photo</h3>
+          <h3 className="font-display text-xl font-bold uppercase">Add Gallery Photo Post</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <input required value={galTitle} onChange={(e) => setGalTitle(e.target.value)} placeholder="Gallery title (e.g. Swift Cylinder Head)" className={inputCls} />
             <select value={galCat} onChange={(e) => setGalCat(e.target.value as GalleryItem["category"])} className={inputCls}>
@@ -158,40 +170,68 @@ export function AdminContentTab({ section }: { section: "services" | "gallery" |
               <option value="Components">Components</option>
             </select>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="min-w-0 flex-1">
-              <AdminImageField
-                label="Gallery Photo (Built-in or Upload Your Own)"
-                value={galImg}
-                onChange={setGalImg}
-              />
-            </div>
+          <AdminMultiImageField
+            label="Gallery Photos (Upload Multiple Photos for Sliding Card)"
+            images={galImages}
+            onChange={setGalImages}
+          />
+          <div className="flex justify-end">
             <Button type="submit" size="sm"><Plus size={15} /> Add to Gallery</Button>
           </div>
         </form>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {gallery.map((g) => (
-            <div key={g.id} className="glow-border overflow-hidden rounded-xl bg-card">
-              <div className="relative aspect-[4/3] bg-panel">
-                <Image src={g.image} alt={g.title} fill sizes="30vw" className="object-cover" />
-              </div>
-              <div className="flex items-center justify-between gap-2 p-4">
-                <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-widest text-accent">{g.category}</p>
-                  <p className="truncate font-semibold text-white">{g.title}</p>
+          {gallery.map((g) => {
+            const imgs = getGalleryImages(g);
+            const isEditing = editingGalId === g.id;
+            return (
+              <div key={g.id} className="glow-border group overflow-hidden rounded-xl bg-card">
+                <div className="relative aspect-[4/3] bg-panel">
+                  <ImageSlider images={imgs} alt={g.title} sizes="30vw" autoPlay={false} />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => deleteGalleryItem(g.id)}
-                  aria-label={`Delete ${g.title}`}
-                  className="rounded p-2 text-mute hover:bg-red-500/10 hover:text-red-400"
-                >
-                  <Trash2 size={15} />
-                </button>
+                <div className="flex items-center justify-between gap-2 p-4">
+                  <div className="min-w-0">
+                    <p className="text-[10px] uppercase tracking-widest text-accent">
+                      {g.category} {imgs.length > 1 ? `· ${imgs.length} Photos` : ""}
+                    </p>
+                    <p className="truncate font-semibold text-white">{g.title}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditingGalId(isEditing ? null : g.id)}
+                      aria-label={`Edit photos for ${g.title}`}
+                      className="rounded p-2 text-silver hover:bg-white/5 hover:text-accent"
+                    >
+                      {isEditing ? <X size={15} /> : <Pencil size={15} />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteGalleryItem(g.id)}
+                      aria-label={`Delete ${g.title}`}
+                      className="rounded p-2 text-mute hover:bg-red-500/10 hover:text-red-400"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </div>
+                {isEditing && (
+                  <div className="border-t border-line bg-panel/80 p-3">
+                    <AdminMultiImageField
+                      label="Edit Gallery Photos"
+                      images={imgs}
+                      onChange={(next) =>
+                        updateGalleryItem(g.id, {
+                          image: next[0] ?? g.image,
+                          images: next,
+                        })
+                      }
+                    />
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     );
