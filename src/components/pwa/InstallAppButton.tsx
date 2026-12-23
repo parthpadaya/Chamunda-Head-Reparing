@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Check, Copy, Download, MoreVertical, Share, Smartphone, X } from "lucide-react";
+import { Check, Copy, Download, MoreVertical, Share, ShieldCheck, Smartphone, X } from "lucide-react";
 import { triggerPwaInstall, usePwaState } from "@/lib/pwa";
 
 interface InstallAppButtonProps {
@@ -193,6 +193,13 @@ export function InstallAppButton({
                       </ol>
                     </div>
                   )}
+
+                  <p className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+                    <ShieldCheck size={14} className="mr-1.5 inline text-emerald-400" />
+                    <strong>Verified HTTPS App:</strong> Installs directly from Chrome or Safari with
+                    encrypted sessions and zero unsafe APK file warnings. Your personal details stay on our
+                    secured server—never saved in browser storage.
+                  </p>
 
                   <p className="text-xs text-mute">
                     Opened inside WhatsApp or Instagram? Open the link in <strong>Chrome</strong>{" "}

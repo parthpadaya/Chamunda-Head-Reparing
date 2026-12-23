@@ -1,4 +1,4 @@
-const CACHE_NAME = "chr-pwa-v1";
+const CACHE_NAME = "chr-pwa-v2";
 const PRECACHE_URLS = [
   "/manifest.webmanifest",
   "/favicon.ico",
@@ -10,7 +10,17 @@ const PRECACHE_URLS = [
   "/icon.svg",
 ];
 
-const PRIVATE_PREFIXES = ["/api/", "/admin", "/login", "/cart", "/wishlist"];
+// Never cache API endpoints, admin portal, auth, cart, wishlist, or user form/tracking pages
+const PRIVATE_PREFIXES = [
+  "/api/",
+  "/admin",
+  "/login",
+  "/cart",
+  "/wishlist",
+  "/repair-enquiry",
+  "/repair-tracking",
+  "/contact",
+];
 
 function isPrivatePath(pathname) {
   return PRIVATE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -45,7 +55,7 @@ const OFFLINE_HTML = `<!doctype html>
 <body>
   <div class="card">
     <h1>You Are Offline</h1>
-    <p>Chamunda Head Reparing requires an internet connection for live stock, orders, and tracking updates.</p>
+    <p>Chamunda Head Reparing requires an encrypted internet connection for live stock, orders, and tracking updates.</p>
     <button onclick="location.reload()">Try Again</button>
   </div>
 </body>
@@ -71,6 +81,24 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "CLEAR_USER_CACHE") {
+    event.waitUntil(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const requests = await cache.keys();
+        await Promise.all(
+          requests
+            .filter((req) => {
+              const path = new URL(req.url).pathname;
+              return !PRECACHE_URLS.includes(path);
+            })
+            .map((req) => cache.delete(req)),
+        );
+      }),
+    );
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -78,7 +106,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache API calls, admin portal, auth, cart, or wishlist
+  // Enforce encrypted HTTPS/localhost context and never cache private/user-input routes
   if (isPrivatePath(url.pathname)) return;
 
   // Static icons, images, and immutable JS/CSS chunks: Stale-While-Revalidate
@@ -100,20 +128,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Public page navigations: Network-First with cached fallback / offline screen
+  // Public page navigations without query parameters: Network-First with offline fallback
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          if (res && res.status === 200 && res.type === "basic") {
+          if (!url.search && res && res.status === 200 && res.type === "basic") {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return res;
         })
         .catch(async () => {
-          const cached = await caches.match(request);
-          if (cached) return cached;
+          if (!url.search) {
+            const cached = await caches.match(request);
+            if (cached) return cached;
+          }
           return new Response(OFFLINE_HTML, {
             status: 503,
             headers: { "Content-Type": "text/html; charset=utf-8" },

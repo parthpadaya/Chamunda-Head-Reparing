@@ -511,7 +511,6 @@ export const useSiteStore = create<SiteState>()(
         gallery: s.gallery,
         beforeAfter: s.beforeAfter,
         reviews: s.reviews,
-        tracking: s.tracking,
         business: s.business,
         hero: s.hero,
       }),

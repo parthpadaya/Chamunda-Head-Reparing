@@ -94,6 +94,18 @@ export const useAuth = create<AuthState>()(
         useSiteStore.getState().clearPrivateData();
         useNotifications.getState().clearPrivateNotifications();
         try {
+          sessionStorage.removeItem("chr-recent-demo");
+          sessionStorage.removeItem("chr-auth-session");
+          localStorage.removeItem("chr-auth-demo");
+        } catch {
+          // Ignore storage cleanup errors
+        }
+        try {
+          navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_USER_CACHE" });
+        } catch {
+          // Ignore SW cleanup errors
+        }
+        try {
           await fetch("/api/auth/logout", { method: "POST" });
         } catch {
           // Ignore network error on logout

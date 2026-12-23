@@ -60,7 +60,19 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        source: "/(favicon.ico|icon.svg|apple-icon.png|icon-:size*.png)",
+        source: "/favicon.ico",
+        headers: publicMediaHeaders,
+      },
+      {
+        source: "/icon.svg",
+        headers: publicMediaHeaders,
+      },
+      {
+        source: "/apple-icon.png",
+        headers: publicMediaHeaders,
+      },
+      {
+        source: "/icon-:size.png",
         headers: publicMediaHeaders,
       },
       {
